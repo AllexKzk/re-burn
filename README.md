@@ -9,7 +9,6 @@
 
 **RE:BURN** is an AI-first SaaS platform that lets people create digital memorials with interactive AI clones of themselves based on their communication archives (Telegram/WhatsApp), purchase virtual graveyard plots, and store tamper-proof, sealed post-mortem wills.
 
-
 **Course track:** Track 1 — AI-First SaaS.
 
 Personal memories and conversations are scattered across archives and can be lost or become difficult for loved ones to revisit. RE:BURN aims to bring them together in a digital memorial, with privacy-conscious tools for preserving personal stories and final wishes.
@@ -19,7 +18,11 @@ Personal memories and conversations are scattered across archives and can be los
 ## 🚀 Core Features
 
 1. **Dynamic Land Plot Valuation Engine**
-   - Coordinates-based grid system. Real-time land pricing calculated by distance and influence decay relative to famous historical figures and celebrities
+   - Coordinates-based grid system. Real-time land pricing calculated by distance and influence decay relative to famous historical figures and celebrities.
+
+   <p align="center">
+     <img src="docs/assets/plot-valuation-grid.png" alt="Dynamic Land Plot Valuation Grid" width="420" />
+   </p>
 2. **Sealed After-Death Will (Dead Man’s Switch)**
    - Encrypted and sealed messages/instructions.
    - Accessible strictly after identity/status execution via authorized key or trigger mechanism.
@@ -31,8 +34,9 @@ Personal memories and conversations are scattered across archives and can be los
 
 ---
 
-## 🗺 MVP Roadmap
+## 📚 Documentation & Context
 
+### Five-week roadmap
 
 - **Week 1:** Initialize the project, development workflow, and automated checks.
 - **Week 2:** Build and test the deterministic valuation core.
@@ -42,74 +46,10 @@ Personal memories and conversations are scattered across archives and can be los
 
 Weeks 1–2 focus on the scaffold, deterministic core, and tests; weeks 3–5 focus on the AI pipeline and production readiness. The selected data store is PostgreSQL with pgvector. See the [full project plan](context/project_plan.md).
 
+Detailed roadmap, architecture, tech stack, and guardrails are documented in the `context/` directory:
 
-1. **3D Cemetery & Valuation (Priority 1)**
-   - **Macro View (3D Planet):** Stylized minimalist dark globe with country selection, cemetery hotspots, and smooth fly-to camera transitions.
-   - **Micro View (3D Cemetery Grid):** Local-space 3D cemetery with instanced gravestones, proximity aura/heatmap around anchor figures, and interactive plot inspection.
-   - **Dynamic Valuation Engine:** Coordinate-based pricing driven by base plot price + exponential distance decay from celebrity/historical anchor plots, with transparent price breakdowns.
-2. **Digital Persona Clones (Priority 2 — Core AI Focus)**
-   - Chat log ingestion (Telegram/WhatsApp), strict PII redaction, Structured Outputs for style/tone extraction, and Hybrid RAG conversational chat accessible directly from any gravestone.
-3. **Sealed After-Death Will (Priority 3)**
-   - Encrypted post-mortem payloads and Dead Man's Switch trigger/verification flow.
-
----
-
-## 🏗 Architecture
-
-The project uses a **modular monolith** layout to keep local development and deployment simple while preserving clean domain boundaries:
-
-```text
-re-burn/
-├── backend/                 # Python 3.11+, FastAPI, Pydantic v2, uv
-│   └── app/
-│       ├── core/            # Config, PostgreSQL + pgvector, auth, LLM client
-│       ├── cemetery/        # Spatial grid, anchor figures, dynamic valuation engine
-│       ├── personas/        # Chat parsers (TG/WA), PII scrubber, Hybrid RAG, chat API
-│       └── wills/           # Encrypted payloads, Dead Man's Switch state machine
-├── frontend/                # Vue 3 (Composition API), Vite, TypeScript, Pinia
-│   └── src/
-│       └── modules/
-│           ├── cemetery3d/  # Three.js dual-stage scene (Planet -> Cemetery Grid)
-│           ├── persona/     # Archive upload, trait preview, clone chat drawer
-│           └── wills/       # Will composer, key setup, check-in UI
-└── compose.yml              # PostgreSQL (+ pgvector), observability & local services
-```
-
-### 3D Visualization Design
-- **Aesthetic:** Stylized minimalist dark theme (glowing country borders, atmospheric rim shader, clean geometric gravestones, subtle valuation heatmap rings).
-- **Two-Stage Scene:** Separates planetary scale (GeoJSON globe + fly-to camera) from local cemetery scale (`InstancedMesh` on a local `(x, z)` grid) to avoid floating-point jitter and maintain 60fps.
-
----
-
-## 🛠 Tech Stack
-
-### Backend & Core Services
-- **Language:** Python 3.11+
-- **Backend Framework:** FastAPI / Pydantic v2
-- **Environment & Dependency Manager:** `uv`
-- **Database / Vector Store:** PostgreSQL + `pgvector`
-- **Testing & Quality:** Pytest, Ruff, Mypy (Strict mode)
-
-### Frontend & 3D Visualization
-- **Framework:** Vue 3 (Composition API) + Vite (SPA)
-- **Language:** TypeScript
-- **3D Graphics & Spatial Grid:** Three.js (or TresJS) for interactive 3D graveyard plots, coordinate-based navigation, and spatial pricing visualization
-- **State Management:** Pinia
-- **UI & Styling:** Tailwind CSS, shadcn-vue / Radix Vue, Lucide Icons
-- **Testing & Quality:** Vitest, ESLint, vue-tsc
-
-### AI Layer, Agents & Observability
-- **LLM Layer:** Cloud LLM (OpenAI / Claude / Gemini API) with Structured Outputs & Function Calling
-- **Agent Framework / Protocol:** Model Context Protocol (MCP) & Multi-step Tool Calling
-- **Observability & Evals:** Langfuse / OpenTelemetry, `deepeval` / LLM-as-a-Judge
-
----
-
-## 🔒 Privacy & Safety Disclaimer
-
-Digital clones replicate communication styles based on historical chat logs. The platform enforces:
-- **Strict PII Redaction:** Phone numbers, passwords, bank details, and third-party identities are scrubbed before indexing.
-- **Zero Jailbreak Tolerance:** Clones cannot be coerced into bypassing character boundaries or executing unauthorized operations.
+- 📋 **[Project Plan & MVP Priorities](context/project_plan.md)** — Core MVP priorities, deliverables (3D Cemetery & Valuation, Persona Clones, Post-Mortem Wills), and the 5-week development roadmap.
+- 🏗 **[Architecture, Tech Stack & Guardrails](context/architecture.md)** — Modular monolith design, dual-stage 3D visualization (Planet → Cemetery Grid), technology choices, and strict privacy & security guardrails.
 
 ## Local development
 

@@ -1,0 +1,89 @@
+{
+  "total_internal_edges": 2,
+  "entrypoints": [
+    {
+      "path": "backend/tests/test_health.py",
+      "out_degree": 1,
+      "note": "Root orchestrator or CLI/service entry point"
+    },
+    {
+      "path": "backend/tests/test_main.py",
+      "out_degree": 1,
+      "note": "Root orchestrator or CLI/service entry point"
+    }
+  ],
+  "hub_modules": [
+    {
+      "path": "backend/app/main.py",
+      "in_degree": 2,
+      "imported_by": [
+        "backend/tests/test_health.py",
+        "backend/tests/test_main.py"
+      ],
+      "note": "Core shared component or utility hub"
+    }
+  ],
+  "external_dependencies": [
+    "@eslint/js",
+    "@vitejs/plugin-vue",
+    "eslint-plugin-vue",
+    "fastapi",
+    "typescript-eslint",
+    "vitest",
+    "vue"
+  ],
+  "internal_graph": {
+    "backend/tests/test_health.py": [
+      "backend/app/main.py"
+    ],
+    "backend/tests/test_main.py": [
+      "backend/app/main.py"
+    ],
+    "frontend/eslint.config.js": [],
+    "backend/app/main.py": [],
+    "backend/app/__init__.py": [],
+    "frontend/vite.config.ts": [],
+    "frontend/src/main.ts": [],
+    "frontend/tests/App.test.ts": []
+  },
+  "reverse_graph": {
+    "backend/tests/test_health.py": [],
+    "backend/tests/test_main.py": [],
+    "frontend/eslint.config.js": [],
+    "backend/app/main.py": [
+      "backend/tests/test_health.py",
+      "backend/tests/test_main.py"
+    ],
+    "backend/app/__init__.py": [],
+    "frontend/vite.config.ts": [],
+    "frontend/src/main.ts": [],
+    "frontend/tests/App.test.ts": []
+  },
+  "file_external_deps": {
+    "backend/tests/test_health.py": [
+      "fastapi"
+    ],
+    "backend/tests/test_main.py": [
+      "fastapi"
+    ],
+    "frontend/eslint.config.js": [
+      "@eslint/js",
+      "eslint-plugin-vue",
+      "typescript-eslint"
+    ],
+    "backend/app/main.py": [
+      "fastapi"
+    ],
+    "backend/app/__init__.py": [],
+    "frontend/vite.config.ts": [
+      "@vitejs/plugin-vue"
+    ],
+    "frontend/src/main.ts": [
+      "vue"
+    ],
+    "frontend/tests/App.test.ts": [
+      "vue",
+      "vitest"
+    ]
+  }
+}
