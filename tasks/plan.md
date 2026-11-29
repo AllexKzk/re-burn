@@ -1,59 +1,41 @@
-# Implementation Plan: Project Initialization
+# Implementation Plan: Cemetery Plot Valuation
 
 ## Overview
-Initialize a runnable FastAPI backend and Vue/Vite frontend with hello-world responses only. Add local Docker Compose startup and document installation and start commands. Do not implement memorial, AI, cemetery, or will features.
 
-## Architecture Decisions
-- Use the stack already specified in `context/architecture.md`: Python managed by uv, FastAPI, Vue 3, Vite, and TypeScript.
-- Install only packages needed for the hello-world applications and the repository's existing lint, type-check, and test commands; defer feature-specific libraries until needed.
-- Compose starts the two applications and PostgreSQL with pgvector, the specified local database; no application database integration or business logic is added.
-- Preserve existing uncommitted user changes. Refresh generated context and update documentation where the scaffold changes the current project state.
+Implement the isolated backend valuation described in `docs/specs/01-core-module.md`. Deliver the calculation and its tests as one small, verifiable slice; no API, persistence, frontend, fixed anchors, or new dependencies are in scope.
 
-## Tasks
+## Architecture decisions
 
-### Task 1: Initialize the backend
-**Description:** Create the minimal uv-managed FastAPI application and its development checks.
+- Keep a typed, deterministic pure function in `backend/app/cemetery/`, using standard-library mathematics and caller-supplied data. The contract and numerical behavior in the spec are authoritative.
+- Write tests at the function boundary before the implementation. Verify normal calculations, ordered breakdowns, zero and empty cases, invalid inputs, and non-finite calculated values.
+- Refresh the repository's prescribed symbol/context artifacts after code changes, and document the new module's actual status.
 
-**Acceptance criteria:**
-- [ ] A FastAPI endpoint returns a hello-world response.
-- [ ] Dependencies are installed and locked, including tools required by `make check`.
-- [ ] Backend lint, type checking, and a minimal endpoint test pass.
+## Task 1: Deliver the valuation slice
 
-**Verification:** Run the backend checks from `make check` and start the API to verify its response.
-
-**Dependencies:** None. **Estimated scope:** Medium, including project configuration and lockfile.
-
-### Task 2: Initialize the frontend
-**Description:** Create the minimal Vue/Vite TypeScript application and its development checks.
+**Description:** Implement the valuation contract with focused tests and keep the required context documentation current.
 
 **Acceptance criteria:**
-- [ ] The frontend displays hello world with no project features.
-- [ ] Dependencies are installed and locked, and existing `make check` scripts are provided.
-- [ ] Type checking, lint, tests, and production build pass.
+- [ ] Valid inputs produce the specified floating-point price and ordered per-anchor distances and contributions; empty anchors and zero weights work as specified.
+- [ ] Invalid values and non-finite computed distances or totals raise `ValueError`; no network, persistence, frontend, or cross-domain dependencies are introduced.
+- [ ] Required context artifacts describe the new module and all existing and new checks pass.
 
-**Verification:** Run the frontend checks and build; start the development server and check its response.
+**Verification:** Demonstrate failing tests before implementation and passing tests afterward; run `make check`, the context generation and verification sequence in `AGENTS.md`, and inspect the diff.
 
-**Dependencies:** None. **Estimated scope:** Medium, including project configuration and lockfile.
+**Dependencies:** None. **Estimated scope:** Medium: module, tests, and required context artifacts.
 
-### Checkpoint: Applications
-- [ ] Both applications start independently and their checks pass.
+**Likely files:** `backend/app/cemetery/`, `backend/tests/test_valuation.py`, `context/modules.md`, `context/architecture.md`, `context/signatures.md`, and generated graph artifacts as applicable.
 
-### Task 3: Add Compose and startup documentation
-**Description:** Provide local container startup and clear setup, start, and verification commands.
+## Checkpoint: Ready for review
 
-**Acceptance criteria:**
-- [ ] Compose configures frontend, backend, and pgvector PostgreSQL with appropriate development ports and persistent database storage.
-- [ ] README documents prerequisites, dependency installation, independent startup, Compose startup, and checks without exposing secrets.
-- [ ] Relevant context files and generated symbol artifacts reflect the scaffold.
+- [ ] Task 1 meets its acceptance criteria and the diff contains only relevant feature, test, spec, and required context changes.
+- [ ] Independent review reports no actionable findings.
 
-**Verification:** Validate Compose configuration, run the stack and check both hello-world services where Docker is available; run context verification and `make check`. Report any environment limitations.
+## Risks and mitigations
 
-**Dependencies:** Tasks 1 and 2. **Estimated scope:** Medium, plus generated context updates.
+- Extreme finite numbers can overflow during distance or total calculations: explicitly test and reject non-finite results.
+- Exponential decay and floating-point arithmetic are approximate: use tolerance-based assertions and avoid implicit currency rounding.
+- Context generation may depend on local tooling: run the prescribed commands and report concrete failures if any.
 
-## Risks and Mitigations
-- Dependency installation or Docker may be unavailable: attempt actual installation and startup, report concrete blockers, and still run available checks.
-- Existing uncommitted work: inspect before editing and preserve it.
-- Local service credentials: use development-only configuration without committing real secrets.
+## Open questions
 
-## Open Questions
-None. The plan assumes “docket-compose” means Docker Compose and “start commands” means documented local and Compose commands.
+None blocking: the existing spec sets the scope and behavior. Public Python data shapes may be chosen to implement the specified contract without introducing unnecessary abstractions.

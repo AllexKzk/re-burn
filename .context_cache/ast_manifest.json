@@ -1,10 +1,10 @@
 {
   "root": "/Users/allexkzk/re-burn",
-  "total_files": 8,
-  "total_lines": 74,
-  "total_symbols": 3,
+  "total_files": 11,
+  "total_lines": 172,
+  "total_symbols": 10,
   "languages": {
-    "python": 4,
+    "python": 7,
     "javascript": 1,
     "typescript": 3
   },
@@ -21,6 +21,117 @@
         "functions": [],
         "interfaces_and_types": [],
         "imports": [],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/app/cemetery/__init__.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 0,
+      "size_bytes": 0,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/app/cemetery/valuation.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 48,
+      "size_bytes": 1557,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [
+          {
+            "name": "Anchor",
+            "bases": [],
+            "docstring": "",
+            "line_start": 6,
+            "line_end": 9,
+            "methods": []
+          },
+          {
+            "name": "Contribution",
+            "bases": [],
+            "docstring": "",
+            "line_start": 13,
+            "line_end": 15,
+            "methods": []
+          },
+          {
+            "name": "Valuation",
+            "bases": [],
+            "docstring": "",
+            "line_start": 19,
+            "line_end": 22,
+            "methods": []
+          }
+        ],
+        "functions": [
+          {
+            "name": "value_plot",
+            "signature": "value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "Valuation",
+            "callees": [
+              "Contribution",
+              "Valuation",
+              "ValueError",
+              "all",
+              "contributions.append",
+              "exp",
+              "hypot",
+              "isfinite",
+              "sum"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 25,
+            "line_end": 47
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "dataclasses",
+            "symbols": [
+              "dataclass"
+            ],
+            "raw": "from dataclasses import dataclass"
+          },
+          {
+            "source": "math",
+            "symbols": [
+              "exp",
+              "hypot",
+              "isfinite"
+            ],
+            "raw": "from math import exp, hypot, isfinite"
+          }
+        ],
         "exports": [],
         "callees": [],
         "parser": "python_ast"
@@ -159,6 +270,99 @@
               "create_app"
             ],
             "raw": "from app.main import create_app"
+          }
+        ],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/tests/test_valuation.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 50,
+      "size_bytes": 1717,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [
+          {
+            "name": "test_values_plot_with_ordered_anchor_breakdown",
+            "signature": "test_values_plot_with_ordered_anchor_breakdown() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "pytest.approx",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 6,
+            "line_end": 16
+          },
+          {
+            "name": "test_empty_and_zero_weight_anchors",
+            "signature": "test_empty_and_zero_weight_anchors() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 19,
+            "line_end": 24
+          },
+          {
+            "name": "test_rejects_invalid_inputs_and_nonfinite_results",
+            "signature": "test_rejects_invalid_inputs_and_nonfinite_results(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "float",
+              "pytest.mark.parametrize",
+              "pytest.raises",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 45,
+            "line_end": 49
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "pytest",
+            "symbols": [
+              "pytest"
+            ],
+            "raw": "import pytest"
+          },
+          {
+            "source": "app.cemetery.valuation",
+            "symbols": [
+              "Anchor",
+              "value_plot"
+            ],
+            "raw": "from app.cemetery.valuation import Anchor, value_plot"
           }
         ],
         "exports": [],

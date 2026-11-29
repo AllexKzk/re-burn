@@ -3,13 +3,14 @@
 This document indexes the current repository files and the planned modular monolith structure defined in [System Architecture](./architecture.md).
 
 > [!NOTE]
-> The backend and frontend currently contain hello-world scaffolds. The domain modules below remain planned.
+> The backend contains a cemetery valuation module alongside the hello-world scaffold. Other domain modules remain planned.
 
 ## Current Repository Inventory
 
 | Path | Kind | Purpose |
 | :--- | :--- | :--- |
 | [`backend/app/main.py`](../backend/app/main.py) | Backend | FastAPI hello-world and health endpoints |
+| [`backend/app/cemetery/valuation.py`](../backend/app/cemetery/valuation.py) | Backend | Pure cemetery plot valuation and per-anchor breakdown |
 | [`frontend/src/App.vue`](../frontend/src/App.vue) | Frontend | Vue hello-world view |
 | [`compose.yml`](../compose.yml) | Infrastructure | Local frontend, backend, and PostgreSQL services |
 | [`AGENTS.md`](../AGENTS.md) | Config / Docs | Primary AI agent instructions, verified commands, and rules |
@@ -20,7 +21,7 @@ This document indexes the current repository files and the planned modular monol
 
 ---
 
-## Planned Backend Modules (`backend/app/`)
+## Backend Modules (`backend/app/`)
 
 ### Module: `core` (`backend/app/core/`)
 - **Overview**: Shared configuration, PostgreSQL + `pgvector` database setup, authentication, encryption primitives, and Cloud LLM client.
@@ -28,7 +29,7 @@ This document indexes the current repository files and the planned modular monol
 
 ### Module: `cemetery` (`backend/app/cemetery/`)
 - **Overview**: Spatial `(x, z)` grid management, celebrity/historical anchor figures, and dynamic valuation engine (`base_price + sum(weight * exp(-distance / decay))`).
-- **Status**: Planned (Week 1–2 MVP focus).
+- **Status**: Valuation calculation implemented; spatial grid management and anchor storage remain planned.
 
 ### Module: `personas` (`backend/app/personas/`)
 - **Overview**: Telegram/WhatsApp chat archive parsers, strict PII scrubber, Structured Outputs style/tone extraction, Hybrid RAG (`pgvector` + `tsvector`/`pg_trgm`), and conversational clone API.
