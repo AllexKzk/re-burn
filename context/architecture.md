@@ -1,5 +1,9 @@
 # Architecture & Guardrails — RE:BURN
 
+## Current Scaffold
+
+The current implementation consists of a FastAPI hello-world endpoint and a Vue hello-world page. Compose runs these alongside PostgreSQL with pgvector; the applications do not connect to the database yet. The domain layout and integrations below are planned.
+
 ## Architecture & Module Boundaries
 
 The project follows a **modular monolith** layout:

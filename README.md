@@ -95,3 +95,36 @@ re-burn/
 Digital clones replicate communication styles based on historical chat logs. The platform enforces:
 - **Strict PII Redaction:** Phone numbers, passwords, bank details, and third-party identities are scrubbed before indexing.
 - **Zero Jailbreak Tolerance:** Clones cannot be coerced into bypassing character boundaries or executing unauthorized operations.
+
+## Local development
+
+The current applications only display a hello-world greeting. Install Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and Node.js 22.12 or newer.
+
+Install dependencies:
+
+```sh
+uv sync --project backend
+npm ci --prefix frontend
+```
+
+Start the API and frontend in separate terminals:
+
+```sh
+cd backend && uv run uvicorn main:app --reload
+```
+
+```sh
+cd frontend && npm run dev
+```
+
+Visit http://localhost:8000 for the API response and http://localhost:5173 for the frontend.
+
+Alternatively, install Docker and Docker Compose, then configure a local database password and start the containers:
+
+```sh
+cp .env.example .env
+# Edit .env and set POSTGRES_PASSWORD to a local password.
+docker compose up --build
+```
+
+The database uses a persistent Docker volume; the hello-world applications do not yet connect to it. Run `docker compose down` to stop the stack. Run `make check` from the repository root to execute the checks, and `npm run build --prefix frontend` to build the frontend.
