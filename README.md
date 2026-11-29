@@ -9,6 +9,11 @@
 
 **RE:BURN** is an AI-first SaaS platform that lets people create digital memorials with interactive AI clones of themselves based on their communication archives (Telegram/WhatsApp), purchase virtual graveyard plots, and store tamper-proof, sealed post-mortem wills.
 
+
+**Course track:** Track 1 — AI-First SaaS.
+
+Personal memories and conversations are scattered across archives and can be lost or become difficult for loved ones to revisit. RE:BURN aims to bring them together in a digital memorial, with privacy-conscious tools for preserving personal stories and final wishes.
+
 ---
 
 ## 🚀 Core Features
@@ -27,6 +32,16 @@
 ---
 
 ## 🗺 MVP Roadmap
+
+
+- **Week 1:** Initialize the project, development workflow, and automated checks.
+- **Week 2:** Build and test the deterministic valuation core.
+- **Week 3:** Integrate an LLM API, PII scrubbing, and Hybrid RAG.
+- **Week 4:** Add tool calling, MCP, and evaluations.
+- **Week 5:** Add observability and production hardening, then prepare a demo.
+
+Weeks 1–2 focus on the scaffold, deterministic core, and tests; weeks 3–5 focus on the AI pipeline and production readiness. The selected data store is PostgreSQL with pgvector. See the [full project plan](context/project_plan.md).
+
 
 1. **3D Cemetery & Valuation (Priority 1)**
    - **Macro View (3D Planet):** Stylized minimalist dark globe with country selection, cemetery hotspots, and smooth fly-to camera transitions.
@@ -72,7 +87,7 @@ re-burn/
 - **Language:** Python 3.11+
 - **Backend Framework:** FastAPI / Pydantic v2
 - **Environment & Dependency Manager:** `uv`
-- **Database / Vector Store:** PostgreSQL + `pgvector` (or Qdrant / Chroma)
+- **Database / Vector Store:** PostgreSQL + `pgvector`
 - **Testing & Quality:** Pytest, Ruff, Mypy (Strict mode)
 
 ### Frontend & 3D Visualization
@@ -110,14 +125,14 @@ npm ci --prefix frontend
 Start the API and frontend in separate terminals:
 
 ```sh
-cd backend && uv run uvicorn main:app --reload
+cd backend && uv run uvicorn app.main:app --reload
 ```
 
 ```sh
 cd frontend && npm run dev
 ```
 
-Visit http://localhost:8000 for the API response and http://localhost:5173 for the frontend.
+Visit http://localhost:8000 for the API response, http://localhost:8000/health for the health check, and http://localhost:5173 for the frontend.
 
 Alternatively, install Docker and Docker Compose, then configure a local database password and start the containers:
 

@@ -9,20 +9,9 @@ check:
 		fi; \
 	done
 	@echo "==> Checking for tracked secrets..."
-	@if git ls-files --error-unmatch .env >/dev/null 2>&1; then \
-		echo "ERROR: .env file is tracked by git. Remove it with 'git rm --cached .env'."; \
-		exit 1; \
-	fi
-	@if [ -d backend ]; then \
-		echo "==> Running backend checks..."; \
-		cd backend && uv run ruff check . && uv run mypy . && uv run pytest; \
-	else \
-		echo "==> Skipping backend checks (backend/ not scaffolded yet)"; \
-	fi
-	@if [ -d frontend ]; then \
-		echo "==> Running frontend checks..."; \
-		cd frontend && npm run typecheck && npm run lint && npm run test; \
-	else \
-		echo "==> Skipping frontend checks (frontend/ not scaffolded yet)"; \
-	fi
+	@git ls-files -z | python3 -c 'import os, sys; paths = sys.stdin.buffer.read().split(b"\0"); bad = [os.fsdecode(p) for p in paths if p and ((os.path.basename(p) == b".env" or os.path.basename(p).startswith(b".env.")) and os.path.basename(p) != b".env.example" or p.endswith((b".key", b".pem")) or os.path.basename(p) == b"credentials.json")]; [print("ERROR: tracked secret file:", p) for p in bad]; sys.exit(bool(bad))'
+	@echo "==> Running backend checks..."
+	@cd backend && uv run ruff check . && uv run mypy . && uv run pytest
+	@echo "==> Running frontend checks..."
+	@cd frontend && npm run typecheck && npm run lint && npm run test
 	@echo "✓ All checks passed."
