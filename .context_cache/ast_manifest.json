@@ -1,0 +1,296 @@
+{
+  "root": "/Users/allexkzk/re-burn",
+  "total_files": 8,
+  "total_lines": 74,
+  "total_symbols": 3,
+  "languages": {
+    "python": 4,
+    "javascript": 1,
+    "typescript": 3
+  },
+  "files": [
+    {
+      "path": "backend/app/__init__.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 0,
+      "size_bytes": 0,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/app/main.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 19,
+      "size_bytes": 307,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [
+          {
+            "name": "create_app",
+            "signature": "create_app() -> FastAPI",
+            "args": [],
+            "return_type": "FastAPI",
+            "callees": [
+              "FastAPI",
+              "app.get"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 4,
+            "line_end": 15
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "fastapi",
+            "symbols": [
+              "FastAPI"
+            ],
+            "raw": "from fastapi import FastAPI"
+          }
+        ],
+        "exports": [],
+        "callees": [
+          "create_app"
+        ],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/tests/test_health.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 10,
+      "size_bytes": 256,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [
+          {
+            "name": "test_health_returns_ok",
+            "signature": "test_health_returns_ok() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "TestClient(create_app()).get",
+              "create_app",
+              "response.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 6,
+            "line_end": 9
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "fastapi.testclient",
+            "symbols": [
+              "TestClient"
+            ],
+            "raw": "from fastapi.testclient import TestClient"
+          },
+          {
+            "source": "app.main",
+            "symbols": [
+              "create_app"
+            ],
+            "raw": "from app.main import create_app"
+          }
+        ],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/tests/test_main.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 10,
+      "size_bytes": 269,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [
+          {
+            "name": "test_root_returns_hello_world",
+            "signature": "test_root_returns_hello_world() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "TestClient(create_app()).get",
+              "create_app",
+              "response.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 6,
+            "line_end": 9
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "fastapi.testclient",
+            "symbols": [
+              "TestClient"
+            ],
+            "raw": "from fastapi.testclient import TestClient"
+          },
+          {
+            "source": "app.main",
+            "symbols": [
+              "create_app"
+            ],
+            "raw": "from app.main import create_app"
+          }
+        ],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "frontend/eslint.config.js",
+      "language": "javascript",
+      "extension": ".js",
+      "lines": 12,
+      "size_bytes": 344,
+      "parser": "regex_fallback",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "raw": "import js from '@eslint/js'",
+            "source": "js from '@eslint/js'"
+          },
+          {
+            "raw": "import vue from 'eslint-plugin-vue'",
+            "source": "vue from 'eslint-plugin-vue'"
+          },
+          {
+            "raw": "import tseslint from 'typescript-eslint'",
+            "source": "tseslint from 'typescript-eslint'"
+          }
+        ],
+        "exports": [],
+        "callees": [],
+        "parser": "regex_fallback"
+      }
+    },
+    {
+      "path": "frontend/src/main.ts",
+      "language": "typescript",
+      "extension": ".ts",
+      "lines": 5,
+      "size_bytes": 90,
+      "parser": "regex_fallback",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "raw": "import { createApp } from 'vue'",
+            "source": "{ createApp } from 'vue'"
+          },
+          {
+            "raw": "import App from './App.vue'",
+            "source": "App from './App.vue'"
+          }
+        ],
+        "exports": [],
+        "callees": [
+          "createApp",
+          "mount"
+        ],
+        "parser": "regex_fallback"
+      }
+    },
+    {
+      "path": "frontend/tests/App.test.ts",
+      "language": "typescript",
+      "extension": ".ts",
+      "lines": 13,
+      "size_bytes": 338,
+      "parser": "regex_fallback",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "raw": "import { createApp } from 'vue'",
+            "source": "{ createApp } from 'vue'"
+          },
+          {
+            "raw": "import { expect, test } from 'vitest'",
+            "source": "{ expect, test } from 'vitest'"
+          },
+          {
+            "raw": "import App from '../src/App.vue'",
+            "source": "App from '../src/App.vue'"
+          }
+        ],
+        "exports": [],
+        "callees": [
+          "createApp",
+          "createElement",
+          "expect",
+          "mount",
+          "test",
+          "toBe",
+          "unmount"
+        ],
+        "parser": "regex_fallback"
+      }
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "language": "typescript",
+      "extension": ".ts",
+      "lines": 5,
+      "size_bytes": 124,
+      "parser": "regex_fallback",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "raw": "import { defineConfig } from 'vite'",
+            "source": "{ defineConfig } from 'vite'"
+          },
+          {
+            "raw": "import vue from '@vitejs/plugin-vue'",
+            "source": "vue from '@vitejs/plugin-vue'"
+          }
+        ],
+        "exports": [],
+        "callees": [
+          "defineConfig",
+          "vue"
+        ],
+        "parser": "regex_fallback"
+      }
+    }
+  ]
+}

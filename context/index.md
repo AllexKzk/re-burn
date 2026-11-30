@@ -1,0 +1,17 @@
+# Codebase Context & Navigation
+
+This directory provides structured technical documentation about the **RE:BURN** system architecture, roadmap, planned modules, dependencies, and engineering conventions.
+
+## Navigation Map
+
+1. [Project Plan & MVP Priorities](./project_plan.md) — Core MVP priorities (3D Cemetery & Valuation, Persona Clones, Sealed Wills) and the 5-week roadmap.
+2. [System Architecture](./architecture.md) — Modular monolith layout, Mermaid architecture diagram, subsystem boundaries, tech stack, and guardrails.
+3. [Module Catalog](./modules.md) — Planned backend/frontend module breakdown and current repository inventory.
+4. [Signatures & Symbol Index](./signatures.md) — Extracted function and method signatures (currently empty; auto-populated as source files are added).
+5. [Dependencies & Integrations](./dependencies.md) — Internal dependency graph, planned third-party libraries, and external services.
+6. [Engineering Conventions](./conventions.md) — Code style, privacy/AI/security invariants, error handling, and verification strategy.
+
+## Quick Facts
+- **Total Source Files**: 0 (pre-implementation specification stage)
+- **Primary Languages (Planned)**: Python 3.11+ (FastAPI), TypeScript (Vue 3 + Three.js)
+- **Key Entrypoint**: [`Makefile`](../Makefile) (`make check`)
