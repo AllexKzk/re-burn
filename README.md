@@ -53,7 +53,7 @@ Detailed roadmap, architecture, tech stack, and guardrails are documented in the
 
 ## Local development
 
-The current applications only display a hello-world greeting. Install Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and Node.js 22.12 or newer.
+Install Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), Node.js 22.12 or newer, and PostgreSQL.
 
 Install dependencies:
 
@@ -65,6 +65,8 @@ npm ci --prefix frontend
 Start the API and frontend in separate terminals:
 
 ```sh
+# Set PostgreSQL connection variables PGHOST, PGUSER, PGDATABASE and PGPASSWORD
+# for your local database before starting the API.
 cd backend && uv run uvicorn app.main:app --reload
 ```
 
@@ -82,4 +84,4 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The database uses a persistent Docker volume; the hello-world applications do not yet connect to it. Run `docker compose down` to stop the stack. Run `make check` from the repository root to execute the checks, and `npm run build --prefix frontend` to build the frontend.
+The database uses a persistent Docker volume. The first request to `GET /cemetery` creates the cemetery tables and initializes missing plots; subsequent requests preserve existing prices. The schema is initialized automatically and is not yet managed by migrations. Run `docker compose down` to stop the stack. Run `make check` from the repository root to execute the checks, and `npm run build --prefix frontend` to build the frontend.

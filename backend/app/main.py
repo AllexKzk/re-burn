@@ -1,8 +1,28 @@
-from fastapi import FastAPI
+import os
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.cemetery.storage import create_database, read_grid, update_grid
 
 
-def create_app() -> FastAPI:
+class PlotUpdate(BaseModel):
+    x: int = Field(ge=0, le=4, strict=True)
+    y: int = Field(ge=0, le=4, strict=True)
+    price: float = Field(ge=1, strict=True, allow_inf_nan=False)
+
+
+def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI()
+    engine = create_database(database_url or os.getenv("DATABASE_URL") or "postgresql+psycopg://")
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
+        details = [{"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in error.errors()]
+        return JSONResponse(status_code=422, content={"detail": details})
 
     @app.get("/")
     def hello() -> dict[str, str]:
@@ -11,6 +31,22 @@ def create_app() -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/cemetery")
+    def get_cemetery() -> dict[str, list[dict[str, int | float]]]:
+        try:
+            return {"plots": read_grid(engine)}
+        except SQLAlchemyError as error:
+            raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
+
+    @app.post("/cemetery/plots")
+    def update_cemetery(request: PlotUpdate) -> dict[str, list[dict[str, int | float]]]:
+        try:
+            return {"plots": update_grid(engine, request.x, request.y, request.price)}
+        except SQLAlchemyError as error:
+            raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
+        except (ValueError, OverflowError) as error:
+            raise HTTPException(status_code=422, detail="Cannot calculate grid prices") from error
 
     return app
 

@@ -2,7 +2,12 @@
 name = "re-burn-backend"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["fastapi", "uvicorn[standard]"]
+dependencies = [
+    "fastapi",
+    "psycopg[binary]>=3.3,<4",
+    "sqlalchemy>=2.0,<3",
+    "uvicorn[standard]",
+]
 
 [dependency-groups]
 dev = ["httpx2", "mypy", "pytest", "ruff"]

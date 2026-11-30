@@ -9,8 +9,9 @@ This document indexes the current repository files and the planned modular monol
 
 | Path | Kind | Purpose |
 | :--- | :--- | :--- |
-| [`backend/app/main.py`](../backend/app/main.py) | Backend | FastAPI hello-world and health endpoints |
+| [`backend/app/main.py`](../backend/app/main.py) | Backend | FastAPI hello-world, health and cemetery grid endpoints |
 | [`backend/app/cemetery/valuation.py`](../backend/app/cemetery/valuation.py) | Backend | Pure cemetery plot valuation and per-anchor breakdown |
+| [`backend/app/cemetery/storage.py`](../backend/app/cemetery/storage.py) | Backend | Persistent cemetery and plot initialization, retrieval and atomic recalculation |
 | [`frontend/src/App.vue`](../frontend/src/App.vue) | Frontend | Vue hello-world view |
 | [`compose.yml`](../compose.yml) | Infrastructure | Local frontend, backend, and PostgreSQL services |
 | [`AGENTS.md`](../AGENTS.md) | Config / Docs | Primary AI agent instructions, verified commands, and rules |
@@ -29,7 +30,7 @@ This document indexes the current repository files and the planned modular monol
 
 ### Module: `cemetery` (`backend/app/cemetery/`)
 - **Overview**: Spatial `(x, z)` grid management, celebrity/historical anchor figures, and dynamic valuation engine (`base_price + sum(weight * exp(-distance / decay))`).
-- **Status**: Valuation calculation implemented; spatial grid management and anchor storage remain planned.
+- **Status**: Valuation calculation, anchor storage and persistent 5 × 5 grid reads and updates implemented.
 
 ### Module: `personas` (`backend/app/personas/`)
 - **Overview**: Telegram/WhatsApp chat archive parsers, strict PII scrubber, Structured Outputs style/tone extraction, Hybrid RAG (`pgvector` + `tsvector`/`pg_trgm`), and conversational clone API.
