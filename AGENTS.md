@@ -88,6 +88,10 @@ Follow these rules on every task:
    - Do not merge PRs with `gh pr merge` without explicit prior user approval.
    - Tests must not make real network requests or paid LLM calls; use mocks or local fixtures.
 
+### Commit Naming
+
+- Name commits `fix(module): short title` or `feature(module): short title`, using the relevant module name and a concise description.
+
 ---
 
 ## 5. Automatic Context & Graph Maintenance (Post-Change Instruction)
