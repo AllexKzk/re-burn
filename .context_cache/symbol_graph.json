@@ -1,5 +1,5 @@
 {
-  "total_symbols": 29,
+  "total_symbols": 43,
   "symbols": {
     "backend/app/cemetery/storage.py::create_database": {
       "id": "backend/app/cemetery/storage.py::create_database",
@@ -221,7 +221,18 @@
         "backend/app/cemetery/storage.py::recalculate",
         "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown",
         "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors",
-        "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results"
+        "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results",
+        "backend/tests/test_valuation.py::test_property_bounds_and_structure",
+        "backend/tests/test_valuation.py::test_property_translation_invariance",
+        "backend/tests/test_valuation.py::test_property_rotation_and_reflection_invariance",
+        "backend/tests/test_valuation.py::test_property_monotonic_in_weight",
+        "backend/tests/test_valuation.py::test_property_monotonic_in_decay",
+        "backend/tests/test_valuation.py::test_property_monotonic_in_distance",
+        "backend/tests/test_valuation.py::test_property_rejects_nonfinite_plot",
+        "backend/tests/test_valuation.py::test_property_rejects_invalid_base_price",
+        "backend/tests/test_valuation.py::test_property_rejects_invalid_anchor",
+        "backend/tests/test_valuation.py::test_property_subnormal_and_tiny_decay_underflows_safely",
+        "backend/tests/test_valuation.py::test_normalizes_negative_zero_to_positive_zero"
       ]
     },
     "backend/app/cemetery/valuation.py::Anchor": {
@@ -238,7 +249,13 @@
         "backend/app/cemetery/storage.py::recalculate",
         "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown",
         "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors",
-        "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results"
+        "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results",
+        "backend/tests/test_valuation.py::test_property_translation_invariance",
+        "backend/tests/test_valuation.py::test_property_rotation_and_reflection_invariance",
+        "backend/tests/test_valuation.py::test_property_monotonic_in_weight",
+        "backend/tests/test_valuation.py::test_property_monotonic_in_decay",
+        "backend/tests/test_valuation.py::test_property_subnormal_and_tiny_decay_underflows_safely",
+        "backend/tests/test_valuation.py::test_normalizes_negative_zero_to_positive_zero"
       ]
     },
     "backend/app/cemetery/valuation.py::Contribution": {
@@ -309,6 +326,7 @@
         "backend/tests/test_cemetery.py::test_update_storage_failure_returns_service_unavailable",
         "backend/tests/test_cemetery.py::test_postgres_concurrent_edits_preserve_both_anchors",
         "backend/tests/test_cemetery.py::test_nonfinite_price_is_rejected",
+        "backend/tests/test_cemetery.py::dirty_client",
         "backend/tests/test_health.py::test_health_returns_ok",
         "backend/tests/test_main.py::test_root_returns_hello_world",
         "backend/app/main.py::<module>"
@@ -333,7 +351,7 @@
       "name": "test_fresh_grid_is_created_once_and_survives_restart",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 13,
+      "line": 15,
       "signature": "test_fresh_grid_is_created_once_and_survives_restart(tmp_path: Path) -> None",
       "args": [
         {
@@ -360,7 +378,7 @@
       "name": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 29,
+      "line": 31,
       "signature": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence(tmp_path: Path) -> None",
       "args": [
         {
@@ -391,7 +409,7 @@
       "name": "test_storage_failure_returns_service_unavailable",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 55,
+      "line": 57,
       "signature": "test_storage_failure_returns_service_unavailable(tmp_path: Path) -> None",
       "args": [
         {
@@ -414,7 +432,7 @@
       "name": "test_concurrent_first_requests_initialize_postgres_once",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 67,
+      "line": 69,
       "signature": "test_concurrent_first_requests_initialize_postgres_once() -> None",
       "args": [],
       "return_type": "None",
@@ -443,7 +461,7 @@
       "name": "test_edit_recalculates_grid_and_survives_restart",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 83,
+      "line": 85,
       "signature": "test_edit_recalculates_grid_and_survives_restart(tmp_path: Path) -> None",
       "args": [
         {
@@ -470,7 +488,7 @@
       "name": "test_edit_adds_and_replaces_contributions",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 97,
+      "line": 99,
       "signature": "test_edit_adds_and_replaces_contributions(tmp_path: Path) -> None",
       "args": [
         {
@@ -494,7 +512,7 @@
       "name": "test_invalid_edit_preserves_grid",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 118,
+      "line": 120,
       "signature": "test_invalid_edit_preserves_grid(tmp_path: Path, payload: dict[str, object]) -> None",
       "args": [
         {
@@ -523,7 +541,7 @@
       "name": "test_failed_calculation_rolls_back_all_changes",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 125,
+      "line": 127,
       "signature": "test_failed_calculation_rolls_back_all_changes(tmp_path: Path) -> None",
       "args": [
         {
@@ -549,7 +567,7 @@
       "name": "test_update_storage_failure_returns_service_unavailable",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 136,
+      "line": 138,
       "signature": "test_update_storage_failure_returns_service_unavailable(tmp_path: Path) -> None",
       "args": [
         {
@@ -571,7 +589,7 @@
       "name": "test_postgres_concurrent_edits_preserve_both_anchors",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 145,
+      "line": 147,
       "signature": "test_postgres_concurrent_edits_preserve_both_anchors() -> None",
       "args": [],
       "return_type": "None",
@@ -599,7 +617,7 @@
       "name": "test_nonfinite_price_is_rejected",
       "kind": "function",
       "path": "backend/tests/test_cemetery.py",
-      "line": 166,
+      "line": 168,
       "signature": "test_nonfinite_price_is_rejected(tmp_path: Path) -> None",
       "args": [
         {
@@ -613,6 +631,97 @@
         "TestClient",
         "client.post",
         "create_app"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::dirty_client": {
+      "id": "backend/tests/test_cemetery.py::dirty_client",
+      "name": "dirty_client",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 187,
+      "signature": "dirty_client(tmp_path_factory: pytest.TempPathFactory) -> TestClient",
+      "args": [
+        {
+          "name": "tmp_path_factory",
+          "type": "pytest.TempPathFactory"
+        }
+      ],
+      "return_type": "TestClient",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "create_app",
+        "pytest.fixture",
+        "tmp_path_factory.mktemp"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_property_dirty_field_values_are_rejected": {
+      "id": "backend/tests/test_cemetery.py::test_property_dirty_field_values_are_rejected",
+      "name": "test_property_dirty_field_values_are_rejected",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 200,
+      "signature": "test_property_dirty_field_values_are_rejected(dirty_client: TestClient, payload: dict[str, object]) -> None",
+      "args": [
+        {
+          "name": "dirty_client",
+          "type": "TestClient"
+        },
+        {
+          "name": "payload",
+          "type": "dict[str, object]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "dirty_client.get",
+        "dirty_client.get('/cemetery').json",
+        "dirty_client.post",
+        "given",
+        "settings",
+        "st.fixed_dictionaries",
+        "st.just",
+        "st.one_of"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_property_dirty_raw_bodies_are_rejected": {
+      "id": "backend/tests/test_cemetery.py::test_property_dirty_raw_bodies_are_rejected",
+      "name": "test_property_dirty_raw_bodies_are_rejected",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 219,
+      "signature": "test_property_dirty_raw_bodies_are_rejected(dirty_client: TestClient, raw_body: str | bytes) -> None",
+      "args": [
+        {
+          "name": "dirty_client",
+          "type": "TestClient"
+        },
+        {
+          "name": "raw_body",
+          "type": "str | bytes"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "b.lstrip",
+        "b.lstrip().startswith",
+        "dirty_client.post",
+        "given",
+        "s.lstrip",
+        "s.lstrip().startswith",
+        "settings",
+        "st.binary",
+        "st.binary().filter",
+        "st.just",
+        "st.one_of",
+        "st.text",
+        "st.text().filter",
+        "st.text().map"
       ],
       "callers": []
     },
@@ -657,7 +766,7 @@
       "name": "test_values_plot_with_ordered_anchor_breakdown",
       "kind": "function",
       "path": "backend/tests/test_valuation.py",
-      "line": 6,
+      "line": 10,
       "signature": "test_values_plot_with_ordered_anchor_breakdown() -> None",
       "args": [],
       "return_type": "None",
@@ -674,7 +783,7 @@
       "name": "test_empty_and_zero_weight_anchors",
       "kind": "function",
       "path": "backend/tests/test_valuation.py",
-      "line": 19,
+      "line": 23,
       "signature": "test_empty_and_zero_weight_anchors() -> None",
       "args": [],
       "return_type": "None",
@@ -690,7 +799,7 @@
       "name": "test_rejects_invalid_inputs_and_nonfinite_results",
       "kind": "function",
       "path": "backend/tests/test_valuation.py",
-      "line": 45,
+      "line": 49,
       "signature": "test_rejects_invalid_inputs_and_nonfinite_results(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
       "args": [
         {
@@ -713,6 +822,406 @@
         "float",
         "pytest.mark.parametrize",
         "pytest.raises",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_bounds_and_structure": {
+      "id": "backend/tests/test_valuation.py::test_property_bounds_and_structure",
+      "name": "test_property_bounds_and_structure",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 70,
+      "signature": "test_property_bounds_and_structure(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "given",
+        "isclose",
+        "isfinite",
+        "len",
+        "settings",
+        "st.lists",
+        "sum",
+        "value_plot",
+        "zip"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_translation_invariance": {
+      "id": "backend/tests/test_valuation.py::test_property_translation_invariance",
+      "name": "test_property_translation_invariance",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 96,
+      "signature": "test_property_translation_invariance(plot: tuple[float, float], shift: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "shift",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "given",
+        "pytest.approx",
+        "settings",
+        "st.lists",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_rotation_and_reflection_invariance": {
+      "id": "backend/tests/test_valuation.py::test_property_rotation_and_reflection_invariance",
+      "name": "test_property_rotation_and_reflection_invariance",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 120,
+      "signature": "test_property_rotation_and_reflection_invariance(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "given",
+        "pytest.approx",
+        "settings",
+        "st.lists",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_monotonic_in_weight": {
+      "id": "backend/tests/test_valuation.py::test_property_monotonic_in_weight",
+      "name": "test_property_monotonic_in_weight",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 150,
+      "signature": "test_property_monotonic_in_weight(plot: tuple[float, float], base_price: float, pos: tuple[float, float], w1: float, w2: float, decay: float, rest: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "pos",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "w1",
+          "type": "float"
+        },
+        {
+          "name": "w2",
+          "type": "float"
+        },
+        {
+          "name": "decay",
+          "type": "float"
+        },
+        {
+          "name": "rest",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "given",
+        "settings",
+        "sorted",
+        "st.lists",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_monotonic_in_decay": {
+      "id": "backend/tests/test_valuation.py::test_property_monotonic_in_decay",
+      "name": "test_property_monotonic_in_decay",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 177,
+      "signature": "test_property_monotonic_in_decay(plot: tuple[float, float], base_price: float, pos: tuple[float, float], weight: float, d1: float, d2: float, rest: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "pos",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "weight",
+          "type": "float"
+        },
+        {
+          "name": "d1",
+          "type": "float"
+        },
+        {
+          "name": "d2",
+          "type": "float"
+        },
+        {
+          "name": "rest",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "given",
+        "settings",
+        "sorted",
+        "st.lists",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_monotonic_in_distance": {
+      "id": "backend/tests/test_valuation.py::test_property_monotonic_in_distance",
+      "name": "test_property_monotonic_in_distance",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 196,
+      "signature": "test_property_monotonic_in_distance(p1: tuple[float, float], p2: tuple[float, float], base_price: float, anchor: Anchor) -> None",
+      "args": [
+        {
+          "name": "p1",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "p2",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchor",
+          "type": "Anchor"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "given",
+        "hypot",
+        "settings",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_rejects_nonfinite_plot": {
+      "id": "backend/tests/test_valuation.py::test_property_rejects_nonfinite_plot",
+      "name": "test_property_rejects_nonfinite_plot",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 221,
+      "signature": "test_property_rejects_nonfinite_plot(bad_plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "bad_plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "given",
+        "pytest.raises",
+        "settings",
+        "st.lists",
+        "st.one_of",
+        "st.tuples",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_rejects_invalid_base_price": {
+      "id": "backend/tests/test_valuation.py::test_property_rejects_invalid_base_price",
+      "name": "test_property_rejects_invalid_base_price",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 237,
+      "signature": "test_property_rejects_invalid_base_price(plot: tuple[float, float], bad_base_price: float, anchors: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "bad_base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "given",
+        "pytest.raises",
+        "settings",
+        "st.floats",
+        "st.lists",
+        "st.one_of",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_rejects_invalid_anchor": {
+      "id": "backend/tests/test_valuation.py::test_property_rejects_invalid_anchor",
+      "name": "test_property_rejects_invalid_anchor",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 281,
+      "signature": "test_property_rejects_invalid_anchor(plot: tuple[float, float], base_price: float, bad_anchor: Anchor) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "bad_anchor",
+          "type": "Anchor"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "given",
+        "pytest.raises",
+        "settings",
+        "st.builds",
+        "st.floats",
+        "st.one_of",
+        "st.tuples",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_property_subnormal_and_tiny_decay_underflows_safely": {
+      "id": "backend/tests/test_valuation.py::test_property_subnormal_and_tiny_decay_underflows_safely",
+      "name": "test_property_subnormal_and_tiny_decay_underflows_safely",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 294,
+      "signature": "test_property_subnormal_and_tiny_decay_underflows_safely(plot: tuple[float, float], base_price: float, pos: tuple[float, float], weight: float, decay: float) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "pos",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "weight",
+          "type": "float"
+        },
+        {
+          "name": "decay",
+          "type": "float"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "given",
+        "isfinite",
+        "settings",
+        "st.floats",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_normalizes_negative_zero_to_positive_zero": {
+      "id": "backend/tests/test_valuation.py::test_normalizes_negative_zero_to_positive_zero",
+      "name": "test_normalizes_negative_zero_to_positive_zero",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 308,
+      "signature": "test_normalizes_negative_zero_to_positive_zero() -> None",
+      "args": [],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "copysign",
         "value_plot"
       ],
       "callers": []
@@ -836,6 +1345,15 @@
     "test_nonfinite_price_is_rejected": [
       "backend/tests/test_cemetery.py::test_nonfinite_price_is_rejected"
     ],
+    "dirty_client": [
+      "backend/tests/test_cemetery.py::dirty_client"
+    ],
+    "test_property_dirty_field_values_are_rejected": [
+      "backend/tests/test_cemetery.py::test_property_dirty_field_values_are_rejected"
+    ],
+    "test_property_dirty_raw_bodies_are_rejected": [
+      "backend/tests/test_cemetery.py::test_property_dirty_raw_bodies_are_rejected"
+    ],
     "test_health_returns_ok": [
       "backend/tests/test_health.py::test_health_returns_ok"
     ],
@@ -850,6 +1368,39 @@
     ],
     "test_rejects_invalid_inputs_and_nonfinite_results": [
       "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results"
+    ],
+    "test_property_bounds_and_structure": [
+      "backend/tests/test_valuation.py::test_property_bounds_and_structure"
+    ],
+    "test_property_translation_invariance": [
+      "backend/tests/test_valuation.py::test_property_translation_invariance"
+    ],
+    "test_property_rotation_and_reflection_invariance": [
+      "backend/tests/test_valuation.py::test_property_rotation_and_reflection_invariance"
+    ],
+    "test_property_monotonic_in_weight": [
+      "backend/tests/test_valuation.py::test_property_monotonic_in_weight"
+    ],
+    "test_property_monotonic_in_decay": [
+      "backend/tests/test_valuation.py::test_property_monotonic_in_decay"
+    ],
+    "test_property_monotonic_in_distance": [
+      "backend/tests/test_valuation.py::test_property_monotonic_in_distance"
+    ],
+    "test_property_rejects_nonfinite_plot": [
+      "backend/tests/test_valuation.py::test_property_rejects_nonfinite_plot"
+    ],
+    "test_property_rejects_invalid_base_price": [
+      "backend/tests/test_valuation.py::test_property_rejects_invalid_base_price"
+    ],
+    "test_property_rejects_invalid_anchor": [
+      "backend/tests/test_valuation.py::test_property_rejects_invalid_anchor"
+    ],
+    "test_property_subnormal_and_tiny_decay_underflows_safely": [
+      "backend/tests/test_valuation.py::test_property_subnormal_and_tiny_decay_underflows_safely"
+    ],
+    "test_normalizes_negative_zero_to_positive_zero": [
+      "backend/tests/test_valuation.py::test_normalizes_negative_zero_to_positive_zero"
     ],
     "mount": [
       "frontend/tests/App.test.ts::mount"
