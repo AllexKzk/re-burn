@@ -1,8 +1,8 @@
 {
   "root": "/Users/allexkzk/re-burn",
   "total_files": 13,
-  "total_lines": 582,
-  "total_symbols": 29,
+  "total_lines": 905,
+  "total_symbols": 43,
   "languages": {
     "python": 9,
     "javascript": 1,
@@ -259,8 +259,8 @@
       "path": "backend/app/cemetery/valuation.py",
       "language": "python",
       "extension": ".py",
-      "lines": 48,
-      "size_bytes": 1557,
+      "lines": 50,
+      "size_bytes": 1609,
       "parser": "python_ast",
       "symbols": {
         "classes": [
@@ -322,7 +322,7 @@
             "is_async": false,
             "docstring": "",
             "line_start": 25,
-            "line_end": 47
+            "line_end": 49
           }
         ],
         "interfaces_and_types": [],
@@ -467,8 +467,8 @@
       "path": "backend/tests/test_cemetery.py",
       "language": "python",
       "extension": ".py",
-      "lines": 173,
-      "size_bytes": 7521,
+      "lines": 229,
+      "size_bytes": 9278,
       "parser": "python_ast",
       "symbols": {
         "classes": [],
@@ -495,8 +495,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 13,
-            "line_end": 25
+            "line_start": 15,
+            "line_end": 27
           },
           {
             "name": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence",
@@ -524,8 +524,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 29,
-            "line_end": 53
+            "line_start": 31,
+            "line_end": 55
           },
           {
             "name": "test_storage_failure_returns_service_unavailable",
@@ -545,8 +545,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 55,
-            "line_end": 61
+            "line_start": 57,
+            "line_end": 63
           },
           {
             "name": "test_concurrent_first_requests_initialize_postgres_once",
@@ -572,8 +572,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 67,
-            "line_end": 80
+            "line_start": 69,
+            "line_end": 82
           },
           {
             "name": "test_edit_recalculates_grid_and_survives_restart",
@@ -597,8 +597,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 83,
-            "line_end": 94
+            "line_start": 85,
+            "line_end": 96
           },
           {
             "name": "test_edit_adds_and_replaces_contributions",
@@ -619,8 +619,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 97,
-            "line_end": 108
+            "line_start": 99,
+            "line_end": 110
           },
           {
             "name": "test_invalid_edit_preserves_grid",
@@ -646,8 +646,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 118,
-            "line_end": 122
+            "line_start": 120,
+            "line_end": 124
           },
           {
             "name": "test_failed_calculation_rolls_back_all_changes",
@@ -670,8 +670,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 125,
-            "line_end": 133
+            "line_start": 127,
+            "line_end": 135
           },
           {
             "name": "test_update_storage_failure_returns_service_unavailable",
@@ -690,8 +690,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 136,
-            "line_end": 139
+            "line_start": 138,
+            "line_end": 141
           },
           {
             "name": "test_postgres_concurrent_edits_preserve_both_anchors",
@@ -716,8 +716,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 145,
-            "line_end": 163
+            "line_start": 147,
+            "line_end": 165
           },
           {
             "name": "test_nonfinite_price_is_rejected",
@@ -736,8 +736,93 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 166,
-            "line_end": 172
+            "line_start": 168,
+            "line_end": 174
+          },
+          {
+            "name": "dirty_client",
+            "signature": "dirty_client(tmp_path_factory: pytest.TempPathFactory) -> TestClient",
+            "args": [
+              {
+                "name": "tmp_path_factory",
+                "type": "pytest.TempPathFactory"
+              }
+            ],
+            "return_type": "TestClient",
+            "callees": [
+              "TestClient",
+              "create_app",
+              "pytest.fixture",
+              "tmp_path_factory.mktemp"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 187,
+            "line_end": 189
+          },
+          {
+            "name": "test_property_dirty_field_values_are_rejected",
+            "signature": "test_property_dirty_field_values_are_rejected(dirty_client: TestClient, payload: dict[str, object]) -> None",
+            "args": [
+              {
+                "name": "dirty_client",
+                "type": "TestClient"
+              },
+              {
+                "name": "payload",
+                "type": "dict[str, object]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "dirty_client.get",
+              "dirty_client.get('/cemetery').json",
+              "dirty_client.post",
+              "given",
+              "settings",
+              "st.fixed_dictionaries",
+              "st.just",
+              "st.one_of"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 200,
+            "line_end": 207
+          },
+          {
+            "name": "test_property_dirty_raw_bodies_are_rejected",
+            "signature": "test_property_dirty_raw_bodies_are_rejected(dirty_client: TestClient, raw_body: str | bytes) -> None",
+            "args": [
+              {
+                "name": "dirty_client",
+                "type": "TestClient"
+              },
+              {
+                "name": "raw_body",
+                "type": "str | bytes"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "b.lstrip",
+              "b.lstrip().startswith",
+              "dirty_client.post",
+              "given",
+              "s.lstrip",
+              "s.lstrip().startswith",
+              "settings",
+              "st.binary",
+              "st.binary().filter",
+              "st.just",
+              "st.one_of",
+              "st.text",
+              "st.text().filter",
+              "st.text().map"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 219,
+            "line_end": 228
           }
         ],
         "interfaces_and_types": [],
@@ -792,6 +877,21 @@
             "raw": "from fastapi.testclient import TestClient"
           },
           {
+            "source": "hypothesis",
+            "symbols": [
+              "given",
+              "settings"
+            ],
+            "raw": "from hypothesis import given, settings"
+          },
+          {
+            "source": "hypothesis",
+            "symbols": [
+              "st"
+            ],
+            "raw": "from hypothesis import st"
+          },
+          {
             "source": "app.main",
             "symbols": [
               "create_app"
@@ -800,7 +900,15 @@
           }
         ],
         "exports": [],
-        "callees": [],
+        "callees": [
+          "st.booleans",
+          "st.dictionaries",
+          "st.integers",
+          "st.lists",
+          "st.none",
+          "st.one_of",
+          "st.text"
+        ],
         "parser": "python_ast"
       }
     },
@@ -906,8 +1014,8 @@
       "path": "backend/tests/test_valuation.py",
       "language": "python",
       "extension": ".py",
-      "lines": 50,
-      "size_bytes": 1717,
+      "lines": 315,
+      "size_bytes": 10050,
       "parser": "python_ast",
       "symbols": {
         "classes": [],
@@ -924,8 +1032,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 6,
-            "line_end": 16
+            "line_start": 10,
+            "line_end": 20
           },
           {
             "name": "test_empty_and_zero_weight_anchors",
@@ -938,8 +1046,8 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 19,
-            "line_end": 24
+            "line_start": 23,
+            "line_end": 28
           },
           {
             "name": "test_rejects_invalid_inputs_and_nonfinite_results",
@@ -968,18 +1076,421 @@
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 45,
-            "line_end": 49
+            "line_start": 49,
+            "line_end": 53
+          },
+          {
+            "name": "test_property_bounds_and_structure",
+            "signature": "test_property_bounds_and_structure(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "given",
+              "isclose",
+              "isfinite",
+              "len",
+              "settings",
+              "st.lists",
+              "sum",
+              "value_plot",
+              "zip"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 70,
+            "line_end": 86
+          },
+          {
+            "name": "test_property_translation_invariance",
+            "signature": "test_property_translation_invariance(plot: tuple[float, float], shift: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "shift",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "given",
+              "pytest.approx",
+              "settings",
+              "st.lists",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 96,
+            "line_end": 115
+          },
+          {
+            "name": "test_property_rotation_and_reflection_invariance",
+            "signature": "test_property_rotation_and_reflection_invariance(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "given",
+              "pytest.approx",
+              "settings",
+              "st.lists",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 120,
+            "line_end": 137
+          },
+          {
+            "name": "test_property_monotonic_in_weight",
+            "signature": "test_property_monotonic_in_weight(plot: tuple[float, float], base_price: float, pos: tuple[float, float], w1: float, w2: float, decay: float, rest: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "pos",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "w1",
+                "type": "float"
+              },
+              {
+                "name": "w2",
+                "type": "float"
+              },
+              {
+                "name": "decay",
+                "type": "float"
+              },
+              {
+                "name": "rest",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "given",
+              "settings",
+              "sorted",
+              "st.lists",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 150,
+            "line_end": 164
+          },
+          {
+            "name": "test_property_monotonic_in_decay",
+            "signature": "test_property_monotonic_in_decay(plot: tuple[float, float], base_price: float, pos: tuple[float, float], weight: float, d1: float, d2: float, rest: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "pos",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "weight",
+                "type": "float"
+              },
+              {
+                "name": "d1",
+                "type": "float"
+              },
+              {
+                "name": "d2",
+                "type": "float"
+              },
+              {
+                "name": "rest",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "given",
+              "settings",
+              "sorted",
+              "st.lists",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 177,
+            "line_end": 191
+          },
+          {
+            "name": "test_property_monotonic_in_distance",
+            "signature": "test_property_monotonic_in_distance(p1: tuple[float, float], p2: tuple[float, float], base_price: float, anchor: Anchor) -> None",
+            "args": [
+              {
+                "name": "p1",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "p2",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchor",
+                "type": "Anchor"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "given",
+              "hypot",
+              "settings",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 196,
+            "line_end": 209
+          },
+          {
+            "name": "test_property_rejects_nonfinite_plot",
+            "signature": "test_property_rejects_nonfinite_plot(bad_plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "bad_plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "given",
+              "pytest.raises",
+              "settings",
+              "st.lists",
+              "st.one_of",
+              "st.tuples",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 221,
+            "line_end": 225
+          },
+          {
+            "name": "test_property_rejects_invalid_base_price",
+            "signature": "test_property_rejects_invalid_base_price(plot: tuple[float, float], bad_base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "bad_base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "given",
+              "pytest.raises",
+              "settings",
+              "st.floats",
+              "st.lists",
+              "st.one_of",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 237,
+            "line_end": 241
+          },
+          {
+            "name": "test_property_rejects_invalid_anchor",
+            "signature": "test_property_rejects_invalid_anchor(plot: tuple[float, float], base_price: float, bad_anchor: Anchor) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "bad_anchor",
+                "type": "Anchor"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "given",
+              "pytest.raises",
+              "settings",
+              "st.builds",
+              "st.floats",
+              "st.one_of",
+              "st.tuples",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 281,
+            "line_end": 285
+          },
+          {
+            "name": "test_property_subnormal_and_tiny_decay_underflows_safely",
+            "signature": "test_property_subnormal_and_tiny_decay_underflows_safely(plot: tuple[float, float], base_price: float, pos: tuple[float, float], weight: float, decay: float) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "pos",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "weight",
+                "type": "float"
+              },
+              {
+                "name": "decay",
+                "type": "float"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "given",
+              "isfinite",
+              "settings",
+              "st.floats",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 294,
+            "line_end": 305
+          },
+          {
+            "name": "test_normalizes_negative_zero_to_positive_zero",
+            "signature": "test_normalizes_negative_zero_to_positive_zero() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "copysign",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 308,
+            "line_end": 314
           }
         ],
         "interfaces_and_types": [],
         "imports": [
+          {
+            "source": "math",
+            "symbols": [
+              "copysign",
+              "hypot",
+              "isclose",
+              "isfinite"
+            ],
+            "raw": "from math import copysign, hypot, isclose, isfinite"
+          },
           {
             "source": "pytest",
             "symbols": [
               "pytest"
             ],
             "raw": "import pytest"
+          },
+          {
+            "source": "hypothesis",
+            "symbols": [
+              "given",
+              "settings"
+            ],
+            "raw": "from hypothesis import given, settings"
+          },
+          {
+            "source": "hypothesis",
+            "symbols": [
+              "st"
+            ],
+            "raw": "from hypothesis import st"
           },
           {
             "source": "app.cemetery.valuation",
@@ -991,7 +1502,14 @@
           }
         ],
         "exports": [],
-        "callees": [],
+        "callees": [
+          "float",
+          "st.builds",
+          "st.floats",
+          "st.just",
+          "st.one_of",
+          "st.tuples"
+        ],
         "parser": "python_ast"
       }
     },

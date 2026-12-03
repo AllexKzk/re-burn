@@ -6,6 +6,8 @@ from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from app.main import create_app
 
@@ -170,3 +172,57 @@ def test_nonfinite_price_is_rejected(tmp_path: Path) -> None:
         headers={"content-type": "application/json"},
     )
     assert response.status_code == 422
+
+
+_dirty_values = st.one_of(
+    st.text(),
+    st.none(),
+    st.booleans(),
+    st.lists(st.integers(), max_size=3),
+    st.dictionaries(st.text(max_size=5), st.integers(), max_size=2),
+)
+
+
+@pytest.fixture(scope="module")
+def dirty_client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
+    db_path = tmp_path_factory.mktemp("dirty") / "cemetery.db"
+    return TestClient(create_app(f"sqlite:///{db_path}"))
+
+
+@settings(max_examples=200)
+@given(
+    payload=st.one_of(
+        st.fixed_dictionaries({"x": _dirty_values, "y": st.just(0), "price": st.just(10)}),
+        st.fixed_dictionaries({"x": st.just(0), "y": _dirty_values, "price": st.just(10)}),
+        st.fixed_dictionaries({"x": st.just(0), "y": st.just(0), "price": _dirty_values}),
+    )
+)
+def test_property_dirty_field_values_are_rejected(
+    dirty_client: TestClient, payload: dict[str, object]
+) -> None:
+    original = dirty_client.get("/cemetery").json()
+    response = dirty_client.post("/cemetery/plots", json=payload)
+
+    assert response.status_code == 422
+    assert dirty_client.get("/cemetery").json() == original
+
+
+@settings(max_examples=200)
+@given(
+    raw_body=st.one_of(
+        st.just(""),
+        st.text().filter(lambda s: not s.lstrip().startswith("{")),
+        st.text().map(lambda s: "{" + s),
+        st.binary().filter(lambda b: not b.lstrip().startswith(b"{")),
+    )
+)
+def test_property_dirty_raw_bodies_are_rejected(
+    dirty_client: TestClient, raw_body: str | bytes
+) -> None:
+    response = dirty_client.post(
+        "/cemetery/plots",
+        content=raw_body,
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code in (400, 422)
