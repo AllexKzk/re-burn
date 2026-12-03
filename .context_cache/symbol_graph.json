@@ -1,25 +1,620 @@
 {
-  "total_symbols": 3,
+  "total_symbols": 29,
   "symbols": {
+    "backend/app/cemetery/storage.py::create_database": {
+      "id": "backend/app/cemetery/storage.py::create_database",
+      "name": "create_database",
+      "kind": "function",
+      "path": "backend/app/cemetery/storage.py",
+      "line": 34,
+      "signature": "create_database(url: str) -> Engine",
+      "args": [
+        {
+          "name": "url",
+          "type": "str"
+        }
+      ],
+      "return_type": "Engine",
+      "docstring": "",
+      "callees": [
+        "create_engine"
+      ],
+      "callers": [
+        "backend/app/main.py::create_app"
+      ]
+    },
+    "backend/app/cemetery/storage.py::initialize": {
+      "id": "backend/app/cemetery/storage.py::initialize",
+      "name": "initialize",
+      "kind": "function",
+      "path": "backend/app/cemetery/storage.py",
+      "line": 38,
+      "signature": "initialize(connection: Connection) -> None",
+      "args": [
+        {
+          "name": "connection",
+          "type": "Connection"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "connection.execute",
+        "connection.execute(select(cemetery.c.grid_size).where(cemetery.c.id == 1)).scalar_one",
+        "inspect",
+        "inspect(connection).get_columns",
+        "metadata.create_all",
+        "range",
+        "recalculate",
+        "select",
+        "select(cemetery.c.grid_size).where",
+        "text",
+        "update",
+        "update(cemetery).where",
+        "update(cemetery).where(cemetery.c.id == 1).values"
+      ],
+      "callers": [
+        "backend/app/cemetery/storage.py::read_grid",
+        "backend/app/cemetery/storage.py::update_grid"
+      ]
+    },
+    "backend/app/cemetery/storage.py::grid_rows": {
+      "id": "backend/app/cemetery/storage.py::grid_rows",
+      "name": "grid_rows",
+      "kind": "function",
+      "path": "backend/app/cemetery/storage.py",
+      "line": 62,
+      "signature": "grid_rows(connection: Connection) -> list[dict[str, int | float]]",
+      "args": [
+        {
+          "name": "connection",
+          "type": "Connection"
+        }
+      ],
+      "return_type": "list[dict[str, int | float]]",
+      "docstring": "",
+      "callees": [
+        "connection.execute",
+        "select",
+        "select(plot.c.x, plot.c.y, plot.c.price).where",
+        "select(plot.c.x, plot.c.y, plot.c.price).where(plot.c.cemetery_id == 1, plot.c.x < 5, plot.c.y < 5).order_by"
+      ],
+      "callers": [
+        "backend/app/cemetery/storage.py::read_grid",
+        "backend/app/cemetery/storage.py::update_grid"
+      ]
+    },
+    "backend/app/cemetery/storage.py::read_grid": {
+      "id": "backend/app/cemetery/storage.py::read_grid",
+      "name": "read_grid",
+      "kind": "function",
+      "path": "backend/app/cemetery/storage.py",
+      "line": 69,
+      "signature": "read_grid(engine: Engine) -> list[dict[str, int | float]]",
+      "args": [
+        {
+          "name": "engine",
+          "type": "Engine"
+        }
+      ],
+      "return_type": "list[dict[str, int | float]]",
+      "docstring": "",
+      "callees": [
+        "engine.begin",
+        "grid_rows",
+        "initialize"
+      ],
+      "callers": [
+        "backend/app/main.py::create_app"
+      ]
+    },
+    "backend/app/cemetery/storage.py::update_grid": {
+      "id": "backend/app/cemetery/storage.py::update_grid",
+      "name": "update_grid",
+      "kind": "function",
+      "path": "backend/app/cemetery/storage.py",
+      "line": 75,
+      "signature": "update_grid(engine: Engine, x: int, y: int, price: float) -> list[dict[str, int | float]]",
+      "args": [
+        {
+          "name": "engine",
+          "type": "Engine"
+        },
+        {
+          "name": "x",
+          "type": "int"
+        },
+        {
+          "name": "y",
+          "type": "int"
+        },
+        {
+          "name": "price",
+          "type": "float"
+        }
+      ],
+      "return_type": "list[dict[str, int | float]]",
+      "docstring": "",
+      "callees": [
+        "connection.execute",
+        "engine.begin",
+        "grid_rows",
+        "initialize",
+        "recalculate",
+        "select",
+        "select(cemetery.c.id).where",
+        "select(cemetery.c.id).where(cemetery.c.id == 1).with_for_update",
+        "update",
+        "update(plot).where",
+        "update(plot).where(plot.c.cemetery_id == 1, plot.c.x == x, plot.c.y == y).values"
+      ],
+      "callers": [
+        "backend/app/main.py::create_app"
+      ]
+    },
+    "backend/app/cemetery/storage.py::recalculate": {
+      "id": "backend/app/cemetery/storage.py::recalculate",
+      "name": "recalculate",
+      "kind": "function",
+      "path": "backend/app/cemetery/storage.py",
+      "line": 87,
+      "signature": "recalculate(connection: Connection) -> None",
+      "args": [
+        {
+          "name": "connection",
+          "type": "Connection"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "connection.execute",
+        "connection.execute(select(plot.c.x, plot.c.y, plot.c.entered_price).where(plot.c.cemetery_id == 1, plot.c.x < 5, plot.c.y < 5)).all",
+        "select",
+        "select(plot.c.x, plot.c.y, plot.c.entered_price).where",
+        "update",
+        "update(plot).where",
+        "update(plot).where(plot.c.cemetery_id == 1, plot.c.x == row.x, plot.c.y == row.y).values",
+        "value_plot"
+      ],
+      "callers": [
+        "backend/app/cemetery/storage.py::initialize",
+        "backend/app/cemetery/storage.py::update_grid"
+      ]
+    },
+    "backend/app/cemetery/valuation.py::value_plot": {
+      "id": "backend/app/cemetery/valuation.py::value_plot",
+      "name": "value_plot",
+      "kind": "function",
+      "path": "backend/app/cemetery/valuation.py",
+      "line": 25,
+      "signature": "value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "Valuation",
+      "docstring": "",
+      "callees": [
+        "Contribution",
+        "Valuation",
+        "ValueError",
+        "all",
+        "contributions.append",
+        "exp",
+        "hypot",
+        "isfinite",
+        "sum"
+      ],
+      "callers": [
+        "backend/app/cemetery/storage.py::recalculate",
+        "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown",
+        "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors",
+        "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results"
+      ]
+    },
+    "backend/app/cemetery/valuation.py::Anchor": {
+      "id": "backend/app/cemetery/valuation.py::Anchor",
+      "name": "Anchor",
+      "kind": "class",
+      "path": "backend/app/cemetery/valuation.py",
+      "line": 6,
+      "signature": "class Anchor",
+      "bases": [],
+      "docstring": "",
+      "callees": [],
+      "callers": [
+        "backend/app/cemetery/storage.py::recalculate",
+        "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown",
+        "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors",
+        "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results"
+      ]
+    },
+    "backend/app/cemetery/valuation.py::Contribution": {
+      "id": "backend/app/cemetery/valuation.py::Contribution",
+      "name": "Contribution",
+      "kind": "class",
+      "path": "backend/app/cemetery/valuation.py",
+      "line": 13,
+      "signature": "class Contribution",
+      "bases": [],
+      "docstring": "",
+      "callees": [],
+      "callers": [
+        "backend/app/cemetery/valuation.py::value_plot"
+      ]
+    },
+    "backend/app/cemetery/valuation.py::Valuation": {
+      "id": "backend/app/cemetery/valuation.py::Valuation",
+      "name": "Valuation",
+      "kind": "class",
+      "path": "backend/app/cemetery/valuation.py",
+      "line": 19,
+      "signature": "class Valuation",
+      "bases": [],
+      "docstring": "",
+      "callees": [],
+      "callers": [
+        "backend/app/cemetery/valuation.py::value_plot"
+      ]
+    },
     "backend/app/main.py::create_app": {
       "id": "backend/app/main.py::create_app",
       "name": "create_app",
       "kind": "function",
       "path": "backend/app/main.py",
-      "line": 4,
-      "signature": "create_app() -> FastAPI",
-      "args": [],
+      "line": 18,
+      "signature": "create_app(database_url: str | None) -> FastAPI",
+      "args": [
+        {
+          "name": "database_url",
+          "type": "str | None"
+        }
+      ],
       "return_type": "FastAPI",
       "docstring": "",
       "callees": [
         "FastAPI",
-        "app.get"
+        "HTTPException",
+        "JSONResponse",
+        "app.exception_handler",
+        "app.get",
+        "app.post",
+        "create_database",
+        "error.errors",
+        "os.getenv",
+        "read_grid",
+        "update_grid"
       ],
       "callers": [
+        "backend/tests/test_cemetery.py::test_fresh_grid_is_created_once_and_survives_restart",
+        "backend/tests/test_cemetery.py::test_existing_larger_grid_preserves_hidden_plots_without_their_influence",
+        "backend/tests/test_cemetery.py::test_storage_failure_returns_service_unavailable",
+        "backend/tests/test_cemetery.py::test_concurrent_first_requests_initialize_postgres_once",
+        "backend/tests/test_cemetery.py::test_edit_recalculates_grid_and_survives_restart",
+        "backend/tests/test_cemetery.py::test_edit_adds_and_replaces_contributions",
+        "backend/tests/test_cemetery.py::test_invalid_edit_preserves_grid",
+        "backend/tests/test_cemetery.py::test_failed_calculation_rolls_back_all_changes",
+        "backend/tests/test_cemetery.py::test_update_storage_failure_returns_service_unavailable",
+        "backend/tests/test_cemetery.py::test_postgres_concurrent_edits_preserve_both_anchors",
+        "backend/tests/test_cemetery.py::test_nonfinite_price_is_rejected",
         "backend/tests/test_health.py::test_health_returns_ok",
         "backend/tests/test_main.py::test_root_returns_hello_world",
         "backend/app/main.py::<module>"
       ]
+    },
+    "backend/app/main.py::PlotUpdate": {
+      "id": "backend/app/main.py::PlotUpdate",
+      "name": "PlotUpdate",
+      "kind": "class",
+      "path": "backend/app/main.py",
+      "line": 12,
+      "signature": "class PlotUpdate",
+      "bases": [
+        "BaseModel"
+      ],
+      "docstring": "",
+      "callees": [],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_fresh_grid_is_created_once_and_survives_restart": {
+      "id": "backend/tests/test_cemetery.py::test_fresh_grid_is_created_once_and_survives_restart",
+      "name": "test_fresh_grid_is_created_once_and_survives_restart",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 13,
+      "signature": "test_fresh_grid_is_created_once_and_survives_restart(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "TestClient(create_app(database_url)).get",
+        "all",
+        "create_app",
+        "first.json",
+        "len",
+        "range",
+        "second.json"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_existing_larger_grid_preserves_hidden_plots_without_their_influence": {
+      "id": "backend/tests/test_cemetery.py::test_existing_larger_grid_preserves_hidden_plots_without_their_influence",
+      "name": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 29,
+      "signature": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "all",
+        "client.get",
+        "client.post",
+        "client.post('/cemetery/plots', json={'x': 0, 'y': 0, 'price': 2}).json",
+        "create_app",
+        "db.execute",
+        "db.execute('SELECT entered_price FROM plots WHERE x = 5 AND y = 0').fetchone",
+        "db.executemany",
+        "len",
+        "response.json",
+        "sqlite3.connect"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_storage_failure_returns_service_unavailable": {
+      "id": "backend/tests/test_cemetery.py::test_storage_failure_returns_service_unavailable",
+      "name": "test_storage_failure_returns_service_unavailable",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 55,
+      "signature": "test_storage_failure_returns_service_unavailable(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "TestClient(create_app(database_url)).get",
+        "create_app",
+        "response.json"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_concurrent_first_requests_initialize_postgres_once": {
+      "id": "backend/tests/test_cemetery.py::test_concurrent_first_requests_initialize_postgres_once",
+      "name": "test_concurrent_first_requests_initialize_postgres_once",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 67,
+      "signature": "test_concurrent_first_requests_initialize_postgres_once() -> None",
+      "args": [],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Barrier",
+        "TestClient",
+        "TestClient(app).get",
+        "ThreadPoolExecutor",
+        "barrier.wait",
+        "create_app",
+        "executor.map",
+        "fetch",
+        "len",
+        "list",
+        "os.getenv",
+        "pytest.mark.skipif",
+        "range",
+        "response.json",
+        "response.json().get"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_edit_recalculates_grid_and_survives_restart": {
+      "id": "backend/tests/test_cemetery.py::test_edit_recalculates_grid_and_survives_restart",
+      "name": "test_edit_recalculates_grid_and_survives_restart",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 83,
+      "signature": "test_edit_recalculates_grid_and_survives_restart(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "TestClient(create_app(database_url)).get",
+        "TestClient(create_app(database_url)).get('/cemetery').json",
+        "client.post",
+        "create_app",
+        "len",
+        "pytest.approx",
+        "response.json"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_edit_adds_and_replaces_contributions": {
+      "id": "backend/tests/test_cemetery.py::test_edit_adds_and_replaces_contributions",
+      "name": "test_edit_adds_and_replaces_contributions",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 97,
+      "signature": "test_edit_adds_and_replaces_contributions(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "client.post",
+        "create_app",
+        "pytest.approx",
+        "response.json"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_invalid_edit_preserves_grid": {
+      "id": "backend/tests/test_cemetery.py::test_invalid_edit_preserves_grid",
+      "name": "test_invalid_edit_preserves_grid",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 118,
+      "signature": "test_invalid_edit_preserves_grid(tmp_path: Path, payload: dict[str, object]) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        },
+        {
+          "name": "payload",
+          "type": "dict[str, object]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "client.get",
+        "client.get('/cemetery').json",
+        "client.post",
+        "create_app",
+        "pytest.mark.parametrize"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_failed_calculation_rolls_back_all_changes": {
+      "id": "backend/tests/test_cemetery.py::test_failed_calculation_rolls_back_all_changes",
+      "name": "test_failed_calculation_rolls_back_all_changes",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 125,
+      "signature": "test_failed_calculation_rolls_back_all_changes(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "all",
+        "client.get",
+        "client.get('/cemetery').json",
+        "client.post",
+        "create_app",
+        "response.json"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_update_storage_failure_returns_service_unavailable": {
+      "id": "backend/tests/test_cemetery.py::test_update_storage_failure_returns_service_unavailable",
+      "name": "test_update_storage_failure_returns_service_unavailable",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 136,
+      "signature": "test_update_storage_failure_returns_service_unavailable(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "client.post",
+        "create_app"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_postgres_concurrent_edits_preserve_both_anchors": {
+      "id": "backend/tests/test_cemetery.py::test_postgres_concurrent_edits_preserve_both_anchors",
+      "name": "test_postgres_concurrent_edits_preserve_both_anchors",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 145,
+      "signature": "test_postgres_concurrent_edits_preserve_both_anchors() -> None",
+      "args": [],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Barrier",
+        "TestClient",
+        "TestClient(app).post",
+        "ThreadPoolExecutor",
+        "barrier.wait",
+        "client.get",
+        "client.get('/cemetery').json",
+        "client.post",
+        "create_app",
+        "executor.map",
+        "list",
+        "os.getenv",
+        "pytest.approx",
+        "pytest.mark.skipif"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_cemetery.py::test_nonfinite_price_is_rejected": {
+      "id": "backend/tests/test_cemetery.py::test_nonfinite_price_is_rejected",
+      "name": "test_nonfinite_price_is_rejected",
+      "kind": "function",
+      "path": "backend/tests/test_cemetery.py",
+      "line": 166,
+      "signature": "test_nonfinite_price_is_rejected(tmp_path: Path) -> None",
+      "args": [
+        {
+          "name": "tmp_path",
+          "type": "Path"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "TestClient",
+        "client.post",
+        "create_app"
+      ],
+      "callers": []
     },
     "backend/tests/test_health.py::test_health_returns_ok": {
       "id": "backend/tests/test_health.py::test_health_returns_ok",
@@ -56,17 +651,208 @@
         "response.json"
       ],
       "callers": []
+    },
+    "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown": {
+      "id": "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown",
+      "name": "test_values_plot_with_ordered_anchor_breakdown",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 6,
+      "signature": "test_values_plot_with_ordered_anchor_breakdown() -> None",
+      "args": [],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "pytest.approx",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors": {
+      "id": "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors",
+      "name": "test_empty_and_zero_weight_anchors",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 19,
+      "signature": "test_empty_and_zero_weight_anchors() -> None",
+      "args": [],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results": {
+      "id": "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results",
+      "name": "test_rejects_invalid_inputs_and_nonfinite_results",
+      "kind": "function",
+      "path": "backend/tests/test_valuation.py",
+      "line": 45,
+      "signature": "test_rejects_invalid_inputs_and_nonfinite_results(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+      "args": [
+        {
+          "name": "plot",
+          "type": "tuple[float, float]"
+        },
+        {
+          "name": "base_price",
+          "type": "float"
+        },
+        {
+          "name": "anchors",
+          "type": "list[Anchor]"
+        }
+      ],
+      "return_type": "None",
+      "docstring": "",
+      "callees": [
+        "Anchor",
+        "float",
+        "pytest.mark.parametrize",
+        "pytest.raises",
+        "value_plot"
+      ],
+      "callers": []
+    },
+    "frontend/tests/App.test.ts::mount": {
+      "id": "frontend/tests/App.test.ts::mount",
+      "name": "mount",
+      "kind": "function",
+      "path": "frontend/tests/App.test.ts",
+      "line": 15,
+      "signature": "mount()",
+      "args": [],
+      "return_type": null,
+      "docstring": "",
+      "callees": [
+        "Error",
+        "Event",
+        "Promise",
+        "append",
+        "async",
+        "click",
+        "createApp",
+        "createElement",
+        "dispatchEvent",
+        "expect",
+        "fn",
+        "getAttribute",
+        "map",
+        "mockRejectedValueOnce",
+        "mockResolvedValue",
+        "mockResolvedValueOnce",
+        "nextTick",
+        "objectContaining",
+        "querySelector",
+        "querySelectorAll",
+        "remove",
+        "setTimeout",
+        "stringify",
+        "stubGlobal",
+        "test",
+        "toBe",
+        "toContain",
+        "toHaveBeenCalledTimes",
+        "toHaveBeenCalledWith",
+        "toHaveBeenLastCalledWith",
+        "toHaveLength",
+        "unmount"
+      ],
+      "callers": [
+        "frontend/src/main.ts::<module>"
+      ]
     }
   },
   "name_index": {
+    "create_database": [
+      "backend/app/cemetery/storage.py::create_database"
+    ],
+    "initialize": [
+      "backend/app/cemetery/storage.py::initialize"
+    ],
+    "grid_rows": [
+      "backend/app/cemetery/storage.py::grid_rows"
+    ],
+    "read_grid": [
+      "backend/app/cemetery/storage.py::read_grid"
+    ],
+    "update_grid": [
+      "backend/app/cemetery/storage.py::update_grid"
+    ],
+    "recalculate": [
+      "backend/app/cemetery/storage.py::recalculate"
+    ],
+    "value_plot": [
+      "backend/app/cemetery/valuation.py::value_plot"
+    ],
+    "Anchor": [
+      "backend/app/cemetery/valuation.py::Anchor"
+    ],
+    "Contribution": [
+      "backend/app/cemetery/valuation.py::Contribution"
+    ],
+    "Valuation": [
+      "backend/app/cemetery/valuation.py::Valuation"
+    ],
     "create_app": [
       "backend/app/main.py::create_app"
+    ],
+    "PlotUpdate": [
+      "backend/app/main.py::PlotUpdate"
+    ],
+    "test_fresh_grid_is_created_once_and_survives_restart": [
+      "backend/tests/test_cemetery.py::test_fresh_grid_is_created_once_and_survives_restart"
+    ],
+    "test_existing_larger_grid_preserves_hidden_plots_without_their_influence": [
+      "backend/tests/test_cemetery.py::test_existing_larger_grid_preserves_hidden_plots_without_their_influence"
+    ],
+    "test_storage_failure_returns_service_unavailable": [
+      "backend/tests/test_cemetery.py::test_storage_failure_returns_service_unavailable"
+    ],
+    "test_concurrent_first_requests_initialize_postgres_once": [
+      "backend/tests/test_cemetery.py::test_concurrent_first_requests_initialize_postgres_once"
+    ],
+    "test_edit_recalculates_grid_and_survives_restart": [
+      "backend/tests/test_cemetery.py::test_edit_recalculates_grid_and_survives_restart"
+    ],
+    "test_edit_adds_and_replaces_contributions": [
+      "backend/tests/test_cemetery.py::test_edit_adds_and_replaces_contributions"
+    ],
+    "test_invalid_edit_preserves_grid": [
+      "backend/tests/test_cemetery.py::test_invalid_edit_preserves_grid"
+    ],
+    "test_failed_calculation_rolls_back_all_changes": [
+      "backend/tests/test_cemetery.py::test_failed_calculation_rolls_back_all_changes"
+    ],
+    "test_update_storage_failure_returns_service_unavailable": [
+      "backend/tests/test_cemetery.py::test_update_storage_failure_returns_service_unavailable"
+    ],
+    "test_postgres_concurrent_edits_preserve_both_anchors": [
+      "backend/tests/test_cemetery.py::test_postgres_concurrent_edits_preserve_both_anchors"
+    ],
+    "test_nonfinite_price_is_rejected": [
+      "backend/tests/test_cemetery.py::test_nonfinite_price_is_rejected"
     ],
     "test_health_returns_ok": [
       "backend/tests/test_health.py::test_health_returns_ok"
     ],
     "test_root_returns_hello_world": [
       "backend/tests/test_main.py::test_root_returns_hello_world"
+    ],
+    "test_values_plot_with_ordered_anchor_breakdown": [
+      "backend/tests/test_valuation.py::test_values_plot_with_ordered_anchor_breakdown"
+    ],
+    "test_empty_and_zero_weight_anchors": [
+      "backend/tests/test_valuation.py::test_empty_and_zero_weight_anchors"
+    ],
+    "test_rejects_invalid_inputs_and_nonfinite_results": [
+      "backend/tests/test_valuation.py::test_rejects_invalid_inputs_and_nonfinite_results"
+    ],
+    "mount": [
+      "frontend/tests/App.test.ts::mount"
     ]
   }
 }

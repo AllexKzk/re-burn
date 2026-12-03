@@ -3,7 +3,7 @@
 ## Internal Dependency Graph
 
 AST and dependency analysis (`.context_cache/dependency_graph.json`) currently reports:
-- **Total internal edges**: `1`
+- **Total internal edges**: `5`
 - **Root Entrypoints**: [`backend/app/main.py`](../backend/app/main.py), [`frontend/src/main.ts`](../frontend/src/main.ts), and [`Makefile`](../Makefile) for verification.
 - **Core Hub Modules**: None yet (planned shared hub: `backend/app/core/`).
 
@@ -11,12 +11,13 @@ AST and dependency analysis (`.context_cache/dependency_graph.json`) currently r
 
 ## Third-Party Libraries
 
-The hello-world scaffold installs FastAPI, Uvicorn, Ruff, mypy, pytest, httpx2, Vue, Vite, TypeScript, vue-tsc, ESLint, Vitest, and jsdom. Remaining feature-specific libraries below are planned.
+The scaffold installs FastAPI, Uvicorn, SQLAlchemy, psycopg, Ruff, mypy, pytest, httpx2, Vue, Vite, TypeScript, vue-tsc, ESLint, Vitest, and jsdom. Remaining feature-specific libraries below are planned.
 
 ### Backend (`backend/` — Python 3.11+, managed via `uv`)
 | Package / Tool | Purpose | Status |
 | :--- | :--- | :--- |
-| `fastapi` | HTTP API framework | Planned |
+| `fastapi` | HTTP API framework | Installed |
+| `sqlalchemy`, `psycopg` | Relational persistence and PostgreSQL driver | Installed |
 | `pydantic` (v2) | Data validation & Structured Outputs schemas | Planned |
 | `pgvector` / PostgreSQL | Relational storage, vector embeddings, `tsvector`/`pg_trgm` Hybrid RAG | Planned |
 | `ruff`, `mypy` | Linting & strict type checking | Planned |

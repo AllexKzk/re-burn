@@ -3,8 +3,17 @@ services:
     build: ./backend
     ports:
       - "8000:8000"
+    environment:
+      PGHOST: db
+      PGUSER: reburn
+      PGDATABASE: reburn
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      - db
   frontend:
     build: ./frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
     ports:
       - "5173:5173"
   db:

@@ -1,8 +1,13 @@
 {
-  "total_internal_edges": 2,
+  "total_internal_edges": 6,
   "entrypoints": [
     {
-      "path": "backend/tests/test_health.py",
+      "path": "backend/tests/test_cemetery.py",
+      "out_degree": 1,
+      "note": "Root orchestrator or CLI/service entry point"
+    },
+    {
+      "path": "backend/tests/test_valuation.py",
       "out_degree": 1,
       "note": "Root orchestrator or CLI/service entry point"
     },
@@ -10,15 +15,30 @@
       "path": "backend/tests/test_main.py",
       "out_degree": 1,
       "note": "Root orchestrator or CLI/service entry point"
+    },
+    {
+      "path": "backend/tests/test_health.py",
+      "out_degree": 1,
+      "note": "Root orchestrator or CLI/service entry point"
     }
   ],
   "hub_modules": [
     {
       "path": "backend/app/main.py",
-      "in_degree": 2,
+      "in_degree": 3,
       "imported_by": [
+        "backend/tests/test_cemetery.py",
         "backend/tests/test_health.py",
         "backend/tests/test_main.py"
+      ],
+      "note": "Core shared component or utility hub"
+    },
+    {
+      "path": "backend/app/cemetery/valuation.py",
+      "in_degree": 2,
+      "imported_by": [
+        "backend/app/cemetery/storage.py",
+        "backend/tests/test_valuation.py"
       ],
       "note": "Core shared component or utility hub"
     }
@@ -26,64 +46,114 @@
   "external_dependencies": [
     "@eslint/js",
     "@vitejs/plugin-vue",
+    "concurrent",
+    "dataclasses",
     "eslint-plugin-vue",
     "fastapi",
+    "pydantic",
+    "pytest",
+    "sqlalchemy",
+    "sqlite3",
+    "threading",
     "typescript-eslint",
     "vitest",
     "vue"
   ],
   "internal_graph": {
-    "backend/tests/test_health.py": [
+    "frontend/tests/App.test.ts": [],
+    "backend/tests/test_cemetery.py": [
       "backend/app/main.py"
     ],
+    "backend/app/main.py": [
+      "backend/app/cemetery/storage.py"
+    ],
+    "frontend/vite.config.ts": [],
+    "backend/app/cemetery/storage.py": [
+      "backend/app/cemetery/valuation.py"
+    ],
+    "backend/app/cemetery/__init__.py": [],
+    "backend/tests/test_valuation.py": [
+      "backend/app/cemetery/valuation.py"
+    ],
+    "frontend/src/main.ts": [],
+    "frontend/eslint.config.js": [],
     "backend/tests/test_main.py": [
       "backend/app/main.py"
     ],
-    "frontend/eslint.config.js": [],
-    "backend/app/main.py": [],
-    "backend/app/__init__.py": [],
-    "frontend/vite.config.ts": [],
-    "frontend/src/main.ts": [],
-    "frontend/tests/App.test.ts": []
+    "backend/tests/test_health.py": [
+      "backend/app/main.py"
+    ],
+    "backend/app/cemetery/valuation.py": [],
+    "backend/app/__init__.py": []
   },
   "reverse_graph": {
-    "backend/tests/test_health.py": [],
-    "backend/tests/test_main.py": [],
-    "frontend/eslint.config.js": [],
+    "frontend/tests/App.test.ts": [],
+    "backend/tests/test_cemetery.py": [],
     "backend/app/main.py": [
+      "backend/tests/test_cemetery.py",
       "backend/tests/test_health.py",
       "backend/tests/test_main.py"
     ],
-    "backend/app/__init__.py": [],
     "frontend/vite.config.ts": [],
+    "backend/app/cemetery/storage.py": [
+      "backend/app/main.py"
+    ],
+    "backend/app/cemetery/__init__.py": [],
+    "backend/tests/test_valuation.py": [],
     "frontend/src/main.ts": [],
-    "frontend/tests/App.test.ts": []
+    "frontend/eslint.config.js": [],
+    "backend/tests/test_main.py": [],
+    "backend/tests/test_health.py": [],
+    "backend/app/cemetery/valuation.py": [
+      "backend/app/cemetery/storage.py",
+      "backend/tests/test_valuation.py"
+    ],
+    "backend/app/__init__.py": []
   },
   "file_external_deps": {
-    "backend/tests/test_health.py": [
+    "frontend/tests/App.test.ts": [
+      "vue",
+      "vitest"
+    ],
+    "backend/tests/test_cemetery.py": [
+      "sqlite3",
+      "concurrent",
+      "threading",
+      "pytest",
       "fastapi"
     ],
-    "backend/tests/test_main.py": [
-      "fastapi"
+    "backend/app/main.py": [
+      "fastapi",
+      "pydantic",
+      "sqlalchemy"
+    ],
+    "frontend/vite.config.ts": [
+      "@vitejs/plugin-vue"
+    ],
+    "backend/app/cemetery/storage.py": [
+      "sqlalchemy"
+    ],
+    "backend/app/cemetery/__init__.py": [],
+    "backend/tests/test_valuation.py": [
+      "pytest"
+    ],
+    "frontend/src/main.ts": [
+      "vue"
     ],
     "frontend/eslint.config.js": [
       "@eslint/js",
       "eslint-plugin-vue",
       "typescript-eslint"
     ],
-    "backend/app/main.py": [
+    "backend/tests/test_main.py": [
       "fastapi"
     ],
-    "backend/app/__init__.py": [],
-    "frontend/vite.config.ts": [
-      "@vitejs/plugin-vue"
+    "backend/tests/test_health.py": [
+      "fastapi"
     ],
-    "frontend/src/main.ts": [
-      "vue"
+    "backend/app/cemetery/valuation.py": [
+      "dataclasses"
     ],
-    "frontend/tests/App.test.ts": [
-      "vue",
-      "vitest"
-    ]
+    "backend/app/__init__.py": []
   }
 }

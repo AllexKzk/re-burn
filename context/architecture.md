@@ -2,7 +2,7 @@
 
 ## Current Scaffold
 
-The current implementation consists of a FastAPI hello-world endpoint and a Vue hello-world page. Compose runs these alongside PostgreSQL with pgvector; the applications do not connect to the database yet. The domain layout and integrations below are planned.
+The current implementation provides a FastAPI cemetery grid API backed by PostgreSQL and the pure cemetery valuation function, alongside a Vue hello-world page. Grid updates save each submitted price and recalculate all plot prices atomically. Compose runs the applications with PostgreSQL and pgvector. The remaining domain layout and integrations below are planned.
 
 ## Architecture & Module Boundaries
 

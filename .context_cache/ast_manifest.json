@@ -1,10 +1,10 @@
 {
   "root": "/Users/allexkzk/re-burn",
-  "total_files": 8,
-  "total_lines": 74,
-  "total_symbols": 3,
+  "total_files": 13,
+  "total_lines": 582,
+  "total_symbols": 29,
   "languages": {
-    "python": 4,
+    "python": 9,
     "javascript": 1,
     "typescript": 3
   },
@@ -27,44 +27,780 @@
       }
     },
     {
-      "path": "backend/app/main.py",
+      "path": "backend/app/cemetery/__init__.py",
       "language": "python",
       "extension": ".py",
-      "lines": 19,
-      "size_bytes": 307,
+      "lines": 0,
+      "size_bytes": 0,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [],
+        "interfaces_and_types": [],
+        "imports": [],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/app/cemetery/storage.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 100,
+      "size_bytes": 3743,
       "parser": "python_ast",
       "symbols": {
         "classes": [],
         "functions": [
           {
-            "name": "create_app",
-            "signature": "create_app() -> FastAPI",
-            "args": [],
-            "return_type": "FastAPI",
+            "name": "create_database",
+            "signature": "create_database(url: str) -> Engine",
+            "args": [
+              {
+                "name": "url",
+                "type": "str"
+              }
+            ],
+            "return_type": "Engine",
             "callees": [
-              "FastAPI",
-              "app.get"
+              "create_engine"
             ],
             "is_async": false,
             "docstring": "",
-            "line_start": 4,
-            "line_end": 15
+            "line_start": 34,
+            "line_end": 35
+          },
+          {
+            "name": "initialize",
+            "signature": "initialize(connection: Connection) -> None",
+            "args": [
+              {
+                "name": "connection",
+                "type": "Connection"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "connection.execute",
+              "connection.execute(select(cemetery.c.grid_size).where(cemetery.c.id == 1)).scalar_one",
+              "inspect",
+              "inspect(connection).get_columns",
+              "metadata.create_all",
+              "range",
+              "recalculate",
+              "select",
+              "select(cemetery.c.grid_size).where",
+              "text",
+              "update",
+              "update(cemetery).where",
+              "update(cemetery).where(cemetery.c.id == 1).values"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 38,
+            "line_end": 59
+          },
+          {
+            "name": "grid_rows",
+            "signature": "grid_rows(connection: Connection) -> list[dict[str, int | float]]",
+            "args": [
+              {
+                "name": "connection",
+                "type": "Connection"
+              }
+            ],
+            "return_type": "list[dict[str, int | float]]",
+            "callees": [
+              "connection.execute",
+              "select",
+              "select(plot.c.x, plot.c.y, plot.c.price).where",
+              "select(plot.c.x, plot.c.y, plot.c.price).where(plot.c.cemetery_id == 1, plot.c.x < 5, plot.c.y < 5).order_by"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 62,
+            "line_end": 66
+          },
+          {
+            "name": "read_grid",
+            "signature": "read_grid(engine: Engine) -> list[dict[str, int | float]]",
+            "args": [
+              {
+                "name": "engine",
+                "type": "Engine"
+              }
+            ],
+            "return_type": "list[dict[str, int | float]]",
+            "callees": [
+              "engine.begin",
+              "grid_rows",
+              "initialize"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 69,
+            "line_end": 72
+          },
+          {
+            "name": "update_grid",
+            "signature": "update_grid(engine: Engine, x: int, y: int, price: float) -> list[dict[str, int | float]]",
+            "args": [
+              {
+                "name": "engine",
+                "type": "Engine"
+              },
+              {
+                "name": "x",
+                "type": "int"
+              },
+              {
+                "name": "y",
+                "type": "int"
+              },
+              {
+                "name": "price",
+                "type": "float"
+              }
+            ],
+            "return_type": "list[dict[str, int | float]]",
+            "callees": [
+              "connection.execute",
+              "engine.begin",
+              "grid_rows",
+              "initialize",
+              "recalculate",
+              "select",
+              "select(cemetery.c.id).where",
+              "select(cemetery.c.id).where(cemetery.c.id == 1).with_for_update",
+              "update",
+              "update(plot).where",
+              "update(plot).where(plot.c.cemetery_id == 1, plot.c.x == x, plot.c.y == y).values"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 75,
+            "line_end": 84
+          },
+          {
+            "name": "recalculate",
+            "signature": "recalculate(connection: Connection) -> None",
+            "args": [
+              {
+                "name": "connection",
+                "type": "Connection"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "connection.execute",
+              "connection.execute(select(plot.c.x, plot.c.y, plot.c.entered_price).where(plot.c.cemetery_id == 1, plot.c.x < 5, plot.c.y < 5)).all",
+              "select",
+              "select(plot.c.x, plot.c.y, plot.c.entered_price).where",
+              "update",
+              "update(plot).where",
+              "update(plot).where(plot.c.cemetery_id == 1, plot.c.x == row.x, plot.c.y == row.y).values",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 87,
+            "line_end": 99
           }
         ],
         "interfaces_and_types": [],
         "imports": [
           {
+            "source": "sqlalchemy",
+            "symbols": [
+              "Column",
+              "Float",
+              "ForeignKey",
+              "Integer",
+              "MetaData",
+              "Table",
+              "create_engine",
+              "inspect",
+              "select",
+              "text",
+              "update"
+            ],
+            "raw": "from sqlalchemy import Column, Float, ForeignKey, Integer, MetaData, Table, create_engine, inspect, select, text, update"
+          },
+          {
+            "source": "sqlalchemy.engine",
+            "symbols": [
+              "Connection",
+              "Engine"
+            ],
+            "raw": "from sqlalchemy.engine import Connection, Engine"
+          },
+          {
+            "source": "app.cemetery.valuation",
+            "symbols": [
+              "Anchor",
+              "value_plot"
+            ],
+            "raw": "from app.cemetery.valuation import Anchor, value_plot"
+          }
+        ],
+        "exports": [],
+        "callees": [
+          "Column",
+          "ForeignKey",
+          "MetaData",
+          "Table"
+        ],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/app/cemetery/valuation.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 48,
+      "size_bytes": 1557,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [
+          {
+            "name": "Anchor",
+            "bases": [],
+            "docstring": "",
+            "line_start": 6,
+            "line_end": 9,
+            "methods": []
+          },
+          {
+            "name": "Contribution",
+            "bases": [],
+            "docstring": "",
+            "line_start": 13,
+            "line_end": 15,
+            "methods": []
+          },
+          {
+            "name": "Valuation",
+            "bases": [],
+            "docstring": "",
+            "line_start": 19,
+            "line_end": 22,
+            "methods": []
+          }
+        ],
+        "functions": [
+          {
+            "name": "value_plot",
+            "signature": "value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "Valuation",
+            "callees": [
+              "Contribution",
+              "Valuation",
+              "ValueError",
+              "all",
+              "contributions.append",
+              "exp",
+              "hypot",
+              "isfinite",
+              "sum"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 25,
+            "line_end": 47
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "dataclasses",
+            "symbols": [
+              "dataclass"
+            ],
+            "raw": "from dataclasses import dataclass"
+          },
+          {
+            "source": "math",
+            "symbols": [
+              "exp",
+              "hypot",
+              "isfinite"
+            ],
+            "raw": "from math import exp, hypot, isfinite"
+          }
+        ],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/app/main.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 55,
+      "size_bytes": 2058,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [
+          {
+            "name": "PlotUpdate",
+            "bases": [
+              "BaseModel"
+            ],
+            "docstring": "",
+            "line_start": 12,
+            "line_end": 15,
+            "methods": []
+          }
+        ],
+        "functions": [
+          {
+            "name": "create_app",
+            "signature": "create_app(database_url: str | None) -> FastAPI",
+            "args": [
+              {
+                "name": "database_url",
+                "type": "str | None"
+              }
+            ],
+            "return_type": "FastAPI",
+            "callees": [
+              "FastAPI",
+              "HTTPException",
+              "JSONResponse",
+              "app.exception_handler",
+              "app.get",
+              "app.post",
+              "create_database",
+              "error.errors",
+              "os.getenv",
+              "read_grid",
+              "update_grid"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 18,
+            "line_end": 51
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "os",
+            "symbols": [
+              "os"
+            ],
+            "raw": "import os"
+          },
+          {
             "source": "fastapi",
             "symbols": [
-              "FastAPI"
+              "FastAPI",
+              "HTTPException",
+              "Request"
             ],
-            "raw": "from fastapi import FastAPI"
+            "raw": "from fastapi import FastAPI, HTTPException, Request"
+          },
+          {
+            "source": "fastapi.exceptions",
+            "symbols": [
+              "RequestValidationError"
+            ],
+            "raw": "from fastapi.exceptions import RequestValidationError"
+          },
+          {
+            "source": "fastapi.responses",
+            "symbols": [
+              "JSONResponse"
+            ],
+            "raw": "from fastapi.responses import JSONResponse"
+          },
+          {
+            "source": "pydantic",
+            "symbols": [
+              "BaseModel",
+              "Field"
+            ],
+            "raw": "from pydantic import BaseModel, Field"
+          },
+          {
+            "source": "sqlalchemy.exc",
+            "symbols": [
+              "SQLAlchemyError"
+            ],
+            "raw": "from sqlalchemy.exc import SQLAlchemyError"
+          },
+          {
+            "source": "app.cemetery.storage",
+            "symbols": [
+              "create_database",
+              "read_grid",
+              "update_grid"
+            ],
+            "raw": "from app.cemetery.storage import create_database, read_grid, update_grid"
           }
         ],
         "exports": [],
         "callees": [
           "create_app"
         ],
+        "parser": "python_ast"
+      }
+    },
+    {
+      "path": "backend/tests/test_cemetery.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 173,
+      "size_bytes": 7521,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [
+          {
+            "name": "test_fresh_grid_is_created_once_and_survives_restart",
+            "signature": "test_fresh_grid_is_created_once_and_survives_restart(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "TestClient(create_app(database_url)).get",
+              "all",
+              "create_app",
+              "first.json",
+              "len",
+              "range",
+              "second.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 13,
+            "line_end": 25
+          },
+          {
+            "name": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence",
+            "signature": "test_existing_larger_grid_preserves_hidden_plots_without_their_influence(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "all",
+              "client.get",
+              "client.post",
+              "client.post('/cemetery/plots', json={'x': 0, 'y': 0, 'price': 2}).json",
+              "create_app",
+              "db.execute",
+              "db.execute('SELECT entered_price FROM plots WHERE x = 5 AND y = 0').fetchone",
+              "db.executemany",
+              "len",
+              "response.json",
+              "sqlite3.connect"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 29,
+            "line_end": 53
+          },
+          {
+            "name": "test_storage_failure_returns_service_unavailable",
+            "signature": "test_storage_failure_returns_service_unavailable(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "TestClient(create_app(database_url)).get",
+              "create_app",
+              "response.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 55,
+            "line_end": 61
+          },
+          {
+            "name": "test_concurrent_first_requests_initialize_postgres_once",
+            "signature": "test_concurrent_first_requests_initialize_postgres_once() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Barrier",
+              "TestClient",
+              "TestClient(app).get",
+              "ThreadPoolExecutor",
+              "barrier.wait",
+              "create_app",
+              "executor.map",
+              "fetch",
+              "len",
+              "list",
+              "os.getenv",
+              "pytest.mark.skipif",
+              "range",
+              "response.json",
+              "response.json().get"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 67,
+            "line_end": 80
+          },
+          {
+            "name": "test_edit_recalculates_grid_and_survives_restart",
+            "signature": "test_edit_recalculates_grid_and_survives_restart(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "TestClient(create_app(database_url)).get",
+              "TestClient(create_app(database_url)).get('/cemetery').json",
+              "client.post",
+              "create_app",
+              "len",
+              "pytest.approx",
+              "response.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 83,
+            "line_end": 94
+          },
+          {
+            "name": "test_edit_adds_and_replaces_contributions",
+            "signature": "test_edit_adds_and_replaces_contributions(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "client.post",
+              "create_app",
+              "pytest.approx",
+              "response.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 97,
+            "line_end": 108
+          },
+          {
+            "name": "test_invalid_edit_preserves_grid",
+            "signature": "test_invalid_edit_preserves_grid(tmp_path: Path, payload: dict[str, object]) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              },
+              {
+                "name": "payload",
+                "type": "dict[str, object]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "client.get",
+              "client.get('/cemetery').json",
+              "client.post",
+              "create_app",
+              "pytest.mark.parametrize"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 118,
+            "line_end": 122
+          },
+          {
+            "name": "test_failed_calculation_rolls_back_all_changes",
+            "signature": "test_failed_calculation_rolls_back_all_changes(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "all",
+              "client.get",
+              "client.get('/cemetery').json",
+              "client.post",
+              "create_app",
+              "response.json"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 125,
+            "line_end": 133
+          },
+          {
+            "name": "test_update_storage_failure_returns_service_unavailable",
+            "signature": "test_update_storage_failure_returns_service_unavailable(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "client.post",
+              "create_app"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 136,
+            "line_end": 139
+          },
+          {
+            "name": "test_postgres_concurrent_edits_preserve_both_anchors",
+            "signature": "test_postgres_concurrent_edits_preserve_both_anchors() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Barrier",
+              "TestClient",
+              "TestClient(app).post",
+              "ThreadPoolExecutor",
+              "barrier.wait",
+              "client.get",
+              "client.get('/cemetery').json",
+              "client.post",
+              "create_app",
+              "executor.map",
+              "list",
+              "os.getenv",
+              "pytest.approx",
+              "pytest.mark.skipif"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 145,
+            "line_end": 163
+          },
+          {
+            "name": "test_nonfinite_price_is_rejected",
+            "signature": "test_nonfinite_price_is_rejected(tmp_path: Path) -> None",
+            "args": [
+              {
+                "name": "tmp_path",
+                "type": "Path"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "TestClient",
+              "client.post",
+              "create_app"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 166,
+            "line_end": 172
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "os",
+            "symbols": [
+              "os"
+            ],
+            "raw": "import os"
+          },
+          {
+            "source": "sqlite3",
+            "symbols": [
+              "sqlite3"
+            ],
+            "raw": "import sqlite3"
+          },
+          {
+            "source": "concurrent.futures",
+            "symbols": [
+              "ThreadPoolExecutor"
+            ],
+            "raw": "from concurrent.futures import ThreadPoolExecutor"
+          },
+          {
+            "source": "pathlib",
+            "symbols": [
+              "Path"
+            ],
+            "raw": "from pathlib import Path"
+          },
+          {
+            "source": "threading",
+            "symbols": [
+              "Barrier"
+            ],
+            "raw": "from threading import Barrier"
+          },
+          {
+            "source": "pytest",
+            "symbols": [
+              "pytest"
+            ],
+            "raw": "import pytest"
+          },
+          {
+            "source": "fastapi.testclient",
+            "symbols": [
+              "TestClient"
+            ],
+            "raw": "from fastapi.testclient import TestClient"
+          },
+          {
+            "source": "app.main",
+            "symbols": [
+              "create_app"
+            ],
+            "raw": "from app.main import create_app"
+          }
+        ],
+        "exports": [],
+        "callees": [],
         "parser": "python_ast"
       }
     },
@@ -167,6 +903,99 @@
       }
     },
     {
+      "path": "backend/tests/test_valuation.py",
+      "language": "python",
+      "extension": ".py",
+      "lines": 50,
+      "size_bytes": 1717,
+      "parser": "python_ast",
+      "symbols": {
+        "classes": [],
+        "functions": [
+          {
+            "name": "test_values_plot_with_ordered_anchor_breakdown",
+            "signature": "test_values_plot_with_ordered_anchor_breakdown() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "pytest.approx",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 6,
+            "line_end": 16
+          },
+          {
+            "name": "test_empty_and_zero_weight_anchors",
+            "signature": "test_empty_and_zero_weight_anchors() -> None",
+            "args": [],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 19,
+            "line_end": 24
+          },
+          {
+            "name": "test_rejects_invalid_inputs_and_nonfinite_results",
+            "signature": "test_rejects_invalid_inputs_and_nonfinite_results(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> None",
+            "args": [
+              {
+                "name": "plot",
+                "type": "tuple[float, float]"
+              },
+              {
+                "name": "base_price",
+                "type": "float"
+              },
+              {
+                "name": "anchors",
+                "type": "list[Anchor]"
+              }
+            ],
+            "return_type": "None",
+            "callees": [
+              "Anchor",
+              "float",
+              "pytest.mark.parametrize",
+              "pytest.raises",
+              "value_plot"
+            ],
+            "is_async": false,
+            "docstring": "",
+            "line_start": 45,
+            "line_end": 49
+          }
+        ],
+        "interfaces_and_types": [],
+        "imports": [
+          {
+            "source": "pytest",
+            "symbols": [
+              "pytest"
+            ],
+            "raw": "import pytest"
+          },
+          {
+            "source": "app.cemetery.valuation",
+            "symbols": [
+              "Anchor",
+              "value_plot"
+            ],
+            "raw": "from app.cemetery.valuation import Anchor, value_plot"
+          }
+        ],
+        "exports": [],
+        "callees": [],
+        "parser": "python_ast"
+      }
+    },
+    {
       "path": "frontend/eslint.config.js",
       "language": "javascript",
       "extension": ".js",
@@ -229,21 +1058,61 @@
       "path": "frontend/tests/App.test.ts",
       "language": "typescript",
       "extension": ".ts",
-      "lines": 13,
-      "size_bytes": 338,
+      "lines": 107,
+      "size_bytes": 5221,
       "parser": "regex_fallback",
       "symbols": {
         "classes": [],
-        "functions": [],
+        "functions": [
+          {
+            "name": "mount",
+            "signature": "mount()",
+            "line_start": 15,
+            "callees": [
+              "Error",
+              "Event",
+              "Promise",
+              "append",
+              "async",
+              "click",
+              "createApp",
+              "createElement",
+              "dispatchEvent",
+              "expect",
+              "fn",
+              "getAttribute",
+              "map",
+              "mockRejectedValueOnce",
+              "mockResolvedValue",
+              "mockResolvedValueOnce",
+              "nextTick",
+              "objectContaining",
+              "querySelector",
+              "querySelectorAll",
+              "remove",
+              "setTimeout",
+              "stringify",
+              "stubGlobal",
+              "test",
+              "toBe",
+              "toContain",
+              "toHaveBeenCalledTimes",
+              "toHaveBeenCalledWith",
+              "toHaveBeenLastCalledWith",
+              "toHaveLength",
+              "unmount"
+            ]
+          }
+        ],
         "interfaces_and_types": [],
         "imports": [
           {
-            "raw": "import { createApp } from 'vue'",
-            "source": "{ createApp } from 'vue'"
+            "raw": "import { createApp, nextTick } from 'vue'",
+            "source": "{ createApp, nextTick } from 'vue'"
           },
           {
-            "raw": "import { expect, test } from 'vitest'",
-            "source": "{ expect, test } from 'vitest'"
+            "raw": "import { afterEach, expect, test, vi } from 'vitest'",
+            "source": "{ afterEach, expect, test, vi } from 'vitest'"
           },
           {
             "raw": "import App from '../src/App.vue'",
@@ -252,13 +1121,9 @@
         ],
         "exports": [],
         "callees": [
-          "createApp",
-          "createElement",
-          "expect",
-          "mount",
-          "test",
-          "toBe",
-          "unmount"
+          "afterEach",
+          "floor",
+          "unstubAllGlobals"
         ],
         "parser": "regex_fallback"
       }
@@ -267,8 +1132,8 @@
       "path": "frontend/vite.config.ts",
       "language": "typescript",
       "extension": ".ts",
-      "lines": 5,
-      "size_bytes": 124,
+      "lines": 12,
+      "size_bytes": 286,
       "parser": "regex_fallback",
       "symbols": {
         "classes": [],
@@ -276,8 +1141,8 @@
         "interfaces_and_types": [],
         "imports": [
           {
-            "raw": "import { defineConfig } from 'vite'",
-            "source": "{ defineConfig } from 'vite'"
+            "raw": "import { defineConfig, loadEnv } from 'vite'",
+            "source": "{ defineConfig, loadEnv } from 'vite'"
           },
           {
             "raw": "import vue from '@vitejs/plugin-vue'",
@@ -287,6 +1152,7 @@
         "exports": [],
         "callees": [
           "defineConfig",
+          "loadEnv",
           "vue"
         ],
         "parser": "regex_fallback"
