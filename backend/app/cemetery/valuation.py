@@ -27,6 +27,7 @@ def value_plot(
 ) -> Valuation:
     if not all(isfinite(value) for value in (*plot, base_price)) or base_price < 0:
         raise ValueError("Plot coordinates and non-negative base price must be finite")
+    base_price += 0.0
 
     contributions: list[Contribution] = []
     for anchor in anchors:
@@ -37,8 +38,9 @@ def value_plot(
         distance = hypot(plot[0] - anchor.position[0], plot[1] - anchor.position[1])
         if not isfinite(distance):
             raise ValueError("Calculated distance must be finite")
+        weight = anchor.weight + 0.0
         contributions.append(
-            Contribution(distance, anchor.weight * exp(-distance / anchor.decay))
+            Contribution(distance, weight * exp(-distance / anchor.decay))
         )
 
     total = base_price + sum(c.contribution for c in contributions)
