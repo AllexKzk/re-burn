@@ -298,6 +298,67 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_property_subnormal_and_tiny_decay_underflows_safely` | `test_property_subnormal_and_tiny_decay_underflows_safely(plot: tuple[float, float], base_price: float, pos: tuple[float, float], weight: float, decay: float) -> None` | L294 | 0 |
 | `test_normalizes_negative_zero_to_positive_zero` | `test_normalizes_negative_zero_to_positive_zero() -> None` | L308 | 0 |
 
+## [`frontend/src/cemetery3d/application/planetState.ts`](../frontend/src/cemetery3d/application/planetState.ts)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `createInitialPlanetState` | `createInitialPlanetState() -> PlanetViewState` | L16 | 1 |
+| `selectSite` | `selectSite()` | L27 | 2 |
+| `focusLocation` | `focusLocation()` | L46 | 2 |
+| `selectCluster` | `selectCluster()` | L66 | 1 |
+| `setHoveredCluster` | `setHoveredCluster()` | L81 | 1 |
+| `clearSelection` | `clearSelection(state: PlanetViewState) -> PlanetViewState` | L92 | 1 |
+| `resetPlanetView` | `resetPlanetView()` | L100 | 1 |
+
+### Types & Interfaces
+- `interface FlyToTarget` (L4)
+- `interface PlanetViewState` (L9)
+
+## [`frontend/src/cemetery3d/domain/clustering.ts`](../frontend/src/cemetery3d/domain/clustering.ts)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `zoomDistanceToThreshold` | `zoomDistanceToThreshold(distance: number, minDist: number, maxDist: number) -> number` | L11 | 1 |
+| `computeSphericalCentroid` | `computeSphericalCentroid(sites: readonly CemeterySite[]) -> GeoPoint` | L19 | 1 |
+| `findNearestClusterIndex` | `findNearestClusterIndex()` | L42 | 1 |
+| `clusterCemeteries` | `clusterCemeteries()` | L64 | 1 |
+
+## [`frontend/src/cemetery3d/domain/coordinates.ts`](../frontend/src/cemetery3d/domain/coordinates.ts)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `latLonToCartesian` | `latLonToCartesian(lat: number, lon: number, radius: number) -> Vec3` | L9 | 4 |
+| `angularDistance` | `angularDistance(a: GeoPoint, b: GeoPoint) -> number` | L25 | 2 |
+
+## [`frontend/src/cemetery3d/domain/types.ts`](../frontend/src/cemetery3d/domain/types.ts)
+
+### Types & Interfaces
+- `interface GeoPoint` (L2)
+- `interface Vec3` (L8)
+- `interface CemeterySite` (L15)
+- `interface PlanetCluster` (L22)
+
+## [`frontend/src/cemetery3d/infrastructure/planetScene.ts`](../frontend/src/cemetery3d/infrastructure/planetScene.ts)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `createStarfield` | `createStarfield(starCount: number, minRadius: number, maxRadius: number) -> THREE.Points` | L37 | 1 |
+| `buildSceneObjects` | `buildSceneObjects(planetRadius: number) -> ` | L59 | 1 |
+| `advanceCameraFlyTo` | `advanceCameraFlyTo()` | L103 | 1 |
+| `createPlanetScene` | `createPlanetScene()` | L129 | 1 |
+| `cancelFlyTo` | `cancelFlyTo() -> void` | L163 | 0 |
+| `step` | `step(deltaSeconds = 1 / 60) -> void` | L172 | 3 |
+| `loop` | `loop(timestamp: number) -> void` | L184 | 0 |
+
+### Types & Interfaces
+- `interface PlanetSceneOptions` (L6)
+- `interface ProjectedCluster` (L15)
+- `interface PlanetSceneController` (L22)
+
 ## [`frontend/src/core/config.ts`](../frontend/src/core/config.ts)
 
 ### Classes
@@ -320,4 +381,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `mount` | `mount()` | L15 | 1 |
+| `mountApp` | `mountApp()` | L60 | 1 |
+| `mount` | `mount()` | L71 | 3 |
+
+## [`frontend/tests/cemetery3d/PlanetView.test.ts`](../frontend/tests/cemetery3d/PlanetView.test.ts)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `mountPlanetView` | `mountPlanetView(onEnterCemetery?: (site: CemeterySite)` | L48 | 0 |

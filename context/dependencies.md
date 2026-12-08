@@ -3,9 +3,9 @@
 ## Internal Dependency Graph
 
 AST and dependency analysis (`.context_cache/dependency_graph.json`) currently reports:
-- **Total internal edges**: `5`
+- **Total internal edges**: `31`
 - **Root Entrypoints**: [`backend/app/main.py`](../backend/app/main.py), [`frontend/src/main.ts`](../frontend/src/main.ts), and [`Makefile`](../Makefile) for verification.
-- **Core Hub Modules**: None yet (planned shared hub: `backend/app/core/`).
+- **Core Hub Modules**: `7` hub modules detected in `.context_cache/dependency_graph.json`.
 
 ---
 
@@ -31,7 +31,7 @@ The scaffold installs FastAPI, Uvicorn, SQLAlchemy, psycopg, Ruff, mypy, pytest,
 | `vue` (Vue 3 Composition API) | UI framework | Planned |
 | `vite`, `typescript`, `pinia` | Build tooling, static typing, state management | Planned |
 | `tailwindcss`, `shadcn-vue`, `lucide-vue-next` | Styling, UI primitives, icons | Planned |
-| `three` | Dual-stage 3D Planet & Cemetery Grid rendering | Planned |
+| `three` | Dual-stage 3D Planet & Cemetery Grid rendering | Installed |
 | `vue-tsc`, `eslint` | Type checking and linting | Planned |
 | `vitest`, `@vue/test-utils`, `happy-dom` | Fast unit & component testing with headless DOM | Planned |
 | `playwright` | End-to-end browser testing for 3D navigation & chat | Planned |

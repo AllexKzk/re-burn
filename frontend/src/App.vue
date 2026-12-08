@@ -1,15 +1,32 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import PlanetView from './cemetery3d/components/PlanetView.vue'
+import type { CemeterySite } from './cemetery3d/domain/types'
 
 type Plot = { x: number; y: number; price: number }
+type ViewMode = 'planet' | 'grid'
 
 const priceFormat = new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const activeView = ref<ViewMode>('planet')
+const activeCemetery = ref<CemeterySite | null>(null)
 const plots = ref<Plot[]>([])
 const selected = ref<Plot | null>(null)
 const price = ref('')
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
+
+function switchView(mode: ViewMode) {
+  activeView.value = mode
+  if (mode === 'grid' && plots.value.length === 0) {
+    void loadGrid()
+  }
+}
+
+function handleEnterCemetery(site: CemeterySite) {
+  activeCemetery.value = site
+  switchView('grid')
+}
 
 async function loadGrid() {
   loading.value = true
@@ -56,148 +73,181 @@ async function savePrice() {
     saving.value = false
   }
 }
-
-onMounted(loadGrid)
 </script>
 
 <template>
-  <main class="page">
-    <header class="header">
+  <div class="app-shell">
+    <header class="header page-header">
       <span class="brand">RE:BURN <span class="brand-mark">✳</span></span>
+      <nav
+        class="view-toggle"
+        aria-label="Cemetery view mode"
+      >
+        <button
+          type="button"
+          class="toggle-btn"
+          :class="{ active: activeView === 'planet' }"
+          :aria-pressed="activeView === 'planet'"
+          data-view-toggle="planet"
+          @click="switchView('planet')"
+        >
+          3D Planet
+        </button>
+        <button
+          type="button"
+          class="toggle-btn"
+          :class="{ active: activeView === 'grid' }"
+          :aria-pressed="activeView === 'grid'"
+          data-view-toggle="grid"
+          @click="switchView('grid')"
+        >
+          Plot Grid
+        </button>
+      </nav>
       <span class="header-label">CEMETERY VALUATION</span>
     </header>
 
-    <section class="intro">
-      <p class="eyebrow">
-        A PLACE TO REMEMBER
-      </p>
-      <h1>Every place has<br><em>its value.</em></h1>
-      <p class="description">
-        Explore the cemetery and set a price for any plot. Nearby plots change in response.
-      </p>
-    </section>
+    <PlanetView
+      v-if="activeView === 'planet'"
+      @enter-cemetery="handleEnterCemetery"
+    />
 
-    <section
-      class="workspace"
-      aria-label="Cemetery valuation"
+    <main
+      v-else
+      class="page"
     >
-      <div class="grid-panel">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">
-              THE CEMETERY
-            </p><h2>Explore the plots</h2>
-          </div>
-          <span class="plot-count">5 × 5 PLOTS</span>
-        </div>
-        <p
-          v-if="loading"
-          class="status"
-          role="status"
-        >
-          Loading cemetery…
-        </p>
-        <div
-          v-else-if="plots.length"
-          class="grid-scroll"
-        >
-          <div
-            class="grid"
-            aria-label="Cemetery plots"
-          >
-            <button
-              v-for="plot in plots"
-              :key="`${plot.x}-${plot.y}`"
-              type="button"
-              class="plot"
-              :class="{ selected: selected?.x === plot.x && selected?.y === plot.y }"
-              :aria-label="`Plot ${plot.x + 1}, ${plot.y + 1}: $${priceFormat.format(plot.price)}`"
-              :title="`$${priceFormat.format(plot.price)}`"
-              :aria-pressed="selected?.x === plot.x && selected?.y === plot.y"
-              :disabled="saving"
-              data-plot
-              @click="selectPlot(plot)"
-            >
-              ${{ priceFormat.format(plot.price) }}
-            </button>
-          </div>
-        </div>
-        <button
-          v-else
-          type="button"
-          class="retry"
-          @click="loadGrid"
-        >
-          Try again
-        </button>
-        <div class="grid-footer">
-          <span>SELECT A PLOT TO EDIT</span><span>PRICES IN USD</span>
-        </div>
-      </div>
-
-      <aside class="editor">
+      <section class="intro">
         <p class="eyebrow">
-          PLOT DETAILS
+          {{ activeCemetery ? `${activeCemetery.city} · ${activeCemetery.name}` : 'A PLACE TO REMEMBER' }}
         </p>
-        <h2>Make your mark<span class="accent">.</span></h2>
-        <template v-if="selected">
-          <p class="editor-copy">
-            Set a price for this plot to see how its surroundings respond.
-          </p>
-          <div class="detail-row">
-            <span>Selected plot</span><strong>{{ selected.x + 1 }} / {{ selected.y + 1 }}</strong>
+        <h1>Every place has<br><em>its value.</em></h1>
+        <p class="description">
+          Explore the cemetery and set a price for any plot. Nearby plots change in response.
+        </p>
+      </section>
+
+      <section
+        class="workspace"
+        aria-label="Cemetery valuation"
+      >
+        <div class="grid-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">
+                THE CEMETERY
+              </p><h2>Explore the plots</h2>
+            </div>
+            <span class="plot-count">5 × 5 PLOTS</span>
           </div>
-          <div class="detail-row">
-            <span>Current value</span><strong>${{ priceFormat.format(selected.price) }}</strong>
-          </div>
-          <form
-            novalidate
-            @submit.prevent="savePrice"
+          <p
+            v-if="loading"
+            class="status"
+            role="status"
           >
-            <label for="price">YOUR PRICE <span>USD</span></label>
-            <div class="input-wrap">
-              <span>$</span><input
-                id="price"
-                v-model="price"
-                type="number"
-                min="1"
-                step="any"
-                placeholder="1.00"
+            Loading cemetery…
+          </p>
+          <div
+            v-else-if="plots.length"
+            class="grid-scroll"
+          >
+            <div
+              class="grid"
+              aria-label="Cemetery plots"
+            >
+              <button
+                v-for="plot in plots"
+                :key="`${plot.x}-${plot.y}`"
+                type="button"
+                class="plot"
+                :class="{ selected: selected?.x === plot.x && selected?.y === plot.y }"
+                :aria-label="`Plot ${plot.x + 1}, ${plot.y + 1}: $${priceFormat.format(plot.price)}`"
+                :title="`$${priceFormat.format(plot.price)}`"
+                :aria-pressed="selected?.x === plot.x && selected?.y === plot.y"
+                :disabled="saving"
+                data-plot
+                @click="selectPlot(plot)"
+              >
+                ${{ priceFormat.format(plot.price) }}
+              </button>
+            </div>
+          </div>
+          <button
+            v-else
+            type="button"
+            class="retry"
+            @click="loadGrid"
+          >
+            Try again
+          </button>
+          <div class="grid-footer">
+            <span>SELECT A PLOT TO EDIT</span><span>PRICES IN USD</span>
+          </div>
+        </div>
+
+        <aside class="editor">
+          <p class="eyebrow">
+            PLOT DETAILS
+          </p>
+          <h2>Make your mark<span class="accent">.</span></h2>
+          <template v-if="selected">
+            <p class="editor-copy">
+              Set a price for this plot to see how its surroundings respond.
+            </p>
+            <div class="detail-row">
+              <span>Selected plot</span><strong>{{ selected.x + 1 }} / {{ selected.y + 1 }}</strong>
+            </div>
+            <div class="detail-row">
+              <span>Current value</span><strong>${{ priceFormat.format(selected.price) }}</strong>
+            </div>
+            <form
+              novalidate
+              @submit.prevent="savePrice"
+            >
+              <label for="price">YOUR PRICE <span>USD</span></label>
+              <div class="input-wrap">
+                <span>$</span><input
+                  id="price"
+                  v-model="price"
+                  type="number"
+                  min="1"
+                  step="any"
+                  placeholder="1.00"
+                  :disabled="saving"
+                >
+              </div>
+              <p class="hint">
+                Minimum price is $1.00
+              </p>
+              <button
+                class="save"
+                type="submit"
                 :disabled="saving"
               >
-            </div>
-            <p class="hint">
-              Minimum price is $1.00
+                {{ saving ? 'Updating…' : 'Update plot' }} <span>↗</span>
+              </button>
+            </form>
+            <p class="note">
+              Plot values reflect the combined influence of all prices set across the cemetery.
             </p>
-            <button
-              class="save"
-              type="submit"
-              :disabled="saving"
-            >
-              {{ saving ? 'Updating…' : 'Update plot' }} <span>↗</span>
-            </button>
-          </form>
-          <p class="note">
-            Plot values reflect the combined influence of all prices set across the cemetery.
+          </template>
+          <p
+            v-else
+            class="editor-copy"
+          >
+            Select a plot on the grid to set its price and discover its effect on the surrounding plots.
           </p>
-        </template>
-        <p
-          v-else
-          class="editor-copy"
-        >
-          Select a plot on the grid to set its price and discover its effect on the surrounding plots.
-        </p>
-        <p
-          v-if="error"
-          class="error"
-          role="alert"
-        >
-          {{ error }}
-        </p>
-      </aside>
-    </section>
-    <footer><span>RE:BURN</span><span>EVERY MEMORY HAS A PLACE.</span></footer>
-  </main>
+          <p
+            v-if="error"
+            class="error"
+            role="alert"
+          >
+            {{ error }}
+          </p>
+        </aside>
+      </section>
+      <footer><span>RE:BURN</span><span>EVERY MEMORY HAS A PLACE.</span></footer>
+    </main>
+  </div>
 </template>
 
 <style>
@@ -221,12 +271,45 @@ button,input {
   margin:auto;
   padding:0 6%
 }
+.page-header {
+  max-width:1500px;
+  margin:auto;
+  padding:0 6%
+}
 .header {
   height:84px;
   border-bottom:1px solid #354239;
   display:flex;
   align-items:center;
-  justify-content:space-between
+  justify-content:space-between;
+  gap:16px
+}
+.view-toggle {
+  display:inline-flex;
+  gap:6px;
+  padding:4px;
+  border-radius:999px;
+  background:#18271d;
+  border:1px solid #354239
+}
+.toggle-btn {
+  border:0;
+  background:transparent;
+  color:#9caca0;
+  border-radius:999px;
+  padding:7px 14px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.06em;
+  cursor:pointer
+}
+.toggle-btn.active {
+  background:#38b2ac;
+  color:#0b1116
+}
+.toggle-btn:focus-visible {
+  outline:3px solid #d6bd7a;
+  outline-offset:2px
 }
 .brand {
   font-weight:700;
