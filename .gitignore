@@ -22,3 +22,6 @@ dist/
 
 # OS & Editors
 .DS_Store
+
+# Context cache (auto-generated)
+.context_cache/
