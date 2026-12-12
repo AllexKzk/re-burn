@@ -9,7 +9,11 @@ import {
   type PlanetViewState,
 } from '../application/planetState'
 import { CEMETERY_SITES } from '../domain/cities'
-import { clusterCemeteries, zoomDistanceToThreshold } from '../domain/clustering'
+import {
+  clusterCemeteries,
+  computeFramingDistance,
+  zoomDistanceToThreshold,
+} from '../domain/clustering'
 import type { CemeterySite, GeoPoint, PlanetCluster } from '../domain/types'
 import {
   createPlanetScene,
@@ -24,12 +28,12 @@ const emit = defineEmits<{
 interface CityQuickJump {
   readonly city: string
   readonly target: GeoPoint
+  readonly focusDistance: number
 }
 
 const INITIAL_DISTANCE = 3.2
-const MIN_DISTANCE = 1.45
+const MIN_DISTANCE = 1.00032
 const MAX_DISTANCE = 5.5
-const CITY_FOCUS_DISTANCE = 1.85
 
 function buildCityQuickJumps(): readonly CityQuickJump[] {
   const byCity = new Map<string, GeoPoint[]>()
@@ -44,6 +48,7 @@ function buildCityQuickJumps(): readonly CityQuickJump[] {
       lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
       lon: points.reduce((sum, p) => sum + p.lon, 0) / points.length,
     },
+    focusDistance: computeFramingDistance(points, MIN_DISTANCE, MAX_DISTANCE),
   }))
 }
 
@@ -52,6 +57,8 @@ const canvasHost = ref<HTMLElement | null>(null)
 const viewState = ref<PlanetViewState>(createInitialPlanetState())
 const projectedMarkers = ref<readonly ProjectedCluster[]>([])
 let sceneController: PlanetSceneController | null = null
+let cachedThreshold = -1
+let cachedClusters: readonly PlanetCluster[] = []
 
 const visibleClusterBadges = computed(() =>
   projectedMarkers.value.filter((item) => item.visible && item.cluster.count > 1),
@@ -63,8 +70,11 @@ const visibleSinglePins = computed(() =>
 function updateProjectedMarkers(distance: number): void {
   if (!sceneController) return
   const threshold = zoomDistanceToThreshold(distance, MIN_DISTANCE, MAX_DISTANCE)
-  const clusters = clusterCemeteries(CEMETERY_SITES, threshold)
-  projectedMarkers.value = sceneController.projectClusters(clusters)
+  if (cachedClusters.length === 0 || Math.abs(threshold - cachedThreshold) > 1e-7) {
+    cachedThreshold = threshold
+    cachedClusters = clusterCemeteries(CEMETERY_SITES, threshold)
+  }
+  projectedMarkers.value = sceneController.projectClusters(cachedClusters)
 }
 
 function applyFlyToState(nextState: PlanetViewState): void {
@@ -86,13 +96,15 @@ function handleReset(): void {
   applyFlyToState(resetPlanetView(INITIAL_DISTANCE))
 }
 
-function handleCityJump(target: GeoPoint): void {
-  applyFlyToState(focusLocation(viewState.value, target, CITY_FOCUS_DISTANCE))
+function handleCityJump(item: CityQuickJump): void {
+  applyFlyToState(focusLocation(viewState.value, item.target, item.focusDistance))
 }
 
 function handleMarkerClick(cluster: PlanetCluster): void {
   const currentDistance = sceneController?.getCameraDistance() ?? INITIAL_DISTANCE
-  applyFlyToState(selectCluster(viewState.value, cluster, currentDistance, MIN_DISTANCE))
+  applyFlyToState(
+    selectCluster(viewState.value, cluster, currentDistance, MIN_DISTANCE, MAX_DISTANCE),
+  )
 }
 
 function handleCloseCard(): void {
@@ -225,7 +237,7 @@ onUnmounted(() => {
         type="button"
         class="city-pill"
         data-city-pill
-        @click="handleCityJump(item.target)"
+        @click="handleCityJump(item)"
       >
         {{ item.city }}
       </button>

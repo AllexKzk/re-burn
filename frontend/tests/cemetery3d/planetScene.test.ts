@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as THREE from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockState = vi.hoisted(() => {
@@ -241,6 +242,89 @@ describe('planetScene', () => {
     const afterResize = scene.projectClusters([targetCluster])
     expect(Number.isNaN(afterResize[0].x)).toBe(false)
     expect(Number.isNaN(afterResize[0].y)).toBe(false)
+
+    scene.dispose()
+  })
+
+  it('renders Earth-like continents, water, and minimalist relief with no orbital ring, revealing city objects only at close zoom', () => {
+    const scene = createPlanetScene(container, {
+      initialDistance: 3.2,
+      autoStart: false,
+    })
+    scene.step(0.016)
+
+    const renderedScene = mockState.renderer.render.mock.calls[0]?.[0] as THREE.Scene | undefined
+    expect(renderedScene).toBeInstanceOf(THREE.Scene)
+
+    const waterMesh = renderedScene?.getObjectByName('planet-water') as THREE.Mesh | undefined
+    const continentsMesh = renderedScene?.getObjectByName('planet-continents') as THREE.Mesh | undefined
+    const terrainMesh = renderedScene?.getObjectByName('planet-terrain') as THREE.Mesh | undefined
+    const cityDetailsMesh = renderedScene?.getObjectByName('planet-city-details') as THREE.Mesh | undefined
+
+    expect(waterMesh).toBeInstanceOf(THREE.Mesh)
+    expect(continentsMesh).toBeInstanceOf(THREE.Mesh)
+    expect(terrainMesh).toBeInstanceOf(THREE.Mesh)
+    expect(cityDetailsMesh).toBeInstanceOf(THREE.Mesh)
+
+    expect(continentsMesh?.geometry.getAttribute('position').count).toBeGreaterThan(500)
+    expect(terrainMesh?.geometry.getAttribute('position').count).toBeGreaterThan(300)
+    expect(cityDetailsMesh?.geometry.getAttribute('position').count).toBeGreaterThan(1000)
+
+    // At global zoom (d = 3.2), macro terrain is visible while city objects stay hidden
+    expect(terrainMesh?.visible).toBe(true)
+    expect(cityDetailsMesh?.visible).toBe(false)
+
+    let hasRingGeometry = false
+    renderedScene?.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.geometry instanceof THREE.RingGeometry) {
+        hasRingGeometry = true
+      }
+    })
+    expect(hasRingGeometry).toBe(false)
+
+    // Fly close to a spot in Paris (d = 1.002) and verify city objects emerge to full scale
+    scene.flyTo(48.8614, 2.3933, 1.002)
+    for (let i = 0; i < 90; i++) {
+      scene.step(0.1)
+    }
+    expect(cityDetailsMesh?.visible).toBe(true)
+    expect(cityDetailsMesh?.scale.x).toBeCloseTo(1, 5)
+
+    scene.dispose()
+  })
+
+  it('zooms close enough to clearly separate the two closest cemetery spots on screen', () => {
+    const scene = createPlanetScene(container, {
+      planetRadius: 1,
+      initialDistance: 3.2,
+      autoStart: false,
+    })
+
+    const dorotheenstadt = {
+      id: 'berlin-dorotheenstadt',
+      centroid: { lat: 52.5283, lon: 13.3831 },
+      count: 1,
+      sites: [{ id: 'berlin-dorotheenstadt', name: 'Dorotheenstadt Cemetery', city: 'Berlin', lat: 52.5283, lon: 13.3831 }],
+    }
+    const invaliden = {
+      id: 'berlin-invaliden',
+      centroid: { lat: 52.5317, lon: 13.3714 },
+      count: 1,
+      sites: [{ id: 'berlin-invaliden', name: 'Invalidenfriedhof', city: 'Berlin', lat: 52.5317, lon: 13.3714 }],
+    }
+
+    const midLat = (dorotheenstadt.centroid.lat + invaliden.centroid.lat) * 0.5
+    const midLon = (dorotheenstadt.centroid.lon + invaliden.centroid.lon) * 0.5
+    scene.flyTo(midLat, midLon, 1.00032)
+    for (let i = 0; i < 90; i++) {
+      scene.step(0.1)
+    }
+
+    const [pA, pB] = scene.projectClusters([dorotheenstadt, invaliden])
+    expect(pA.visible).toBe(true)
+    expect(pB.visible).toBe(true)
+    const pixelSeparation = Math.hypot(pB.x - pA.x, pB.y - pA.y)
+    expect(pixelSeparation).toBeGreaterThan(150)
 
     scene.dispose()
   })

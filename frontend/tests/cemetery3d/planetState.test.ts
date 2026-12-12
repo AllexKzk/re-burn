@@ -8,6 +8,7 @@ import {
   selectSite,
   setHoveredCluster,
 } from '../../src/cemetery3d/application/planetState'
+import { clusterCemeteries, zoomDistanceToThreshold } from '../../src/cemetery3d/domain/clustering'
 import type { CemeterySite, PlanetCluster } from '../../src/cemetery3d/domain/types'
 
 const SITE_A: CemeterySite = {
@@ -26,6 +27,14 @@ const SITE_B: CemeterySite = {
   lon: -73.8734,
 }
 
+const SITE_MIAMI: CemeterySite = {
+  id: 'miami-city',
+  name: 'Miami City Cemetery',
+  city: 'Miami',
+  lat: 25.7924,
+  lon: -80.1972,
+}
+
 describe('planetState', () => {
   it('creates an empty initial view state with no selection, hover, or fly-to target', () => {
     expect(createInitialPlanetState()).toEqual({
@@ -35,25 +44,44 @@ describe('planetState', () => {
     })
   })
 
-  it('zooms toward cluster centroid and clears selectedSite when selecting a multi-site cluster', () => {
+  it('zooms toward cluster centroid enough to split the cluster into the next level of detail and clears selectedSite', () => {
+    const minDist = 1.00032
+    const maxDist = 5.5
     const initial = {
       ...createInitialPlanetState(),
       selectedSite: SITE_A,
     }
-    const multiCluster: PlanetCluster = {
+    const regionalCluster: PlanetCluster = {
+      id: 'cluster-americas',
+      centroid: { lat: 33.2, lon: -77.1 },
+      count: 3,
+      sites: [SITE_A, SITE_B, SITE_MIAMI],
+    }
+
+    const regionalNext = selectCluster(initial, regionalCluster, 4.5, minDist, maxDist)
+    expect(regionalNext.selectedSite).toBeNull()
+    expect(regionalNext.flyToTarget).not.toBeNull()
+    expect(regionalNext.flyToTarget?.lat).toBe(33.2)
+    expect(regionalNext.flyToTarget?.lon).toBe(-77.1)
+    const regionalDist = regionalNext.flyToTarget?.distance ?? 4.5
+    expect(regionalDist).toBeGreaterThan(minDist)
+    expect(regionalDist).toBeLessThan(4.5)
+    expect(
+      clusterCemeteries(regionalCluster.sites, zoomDistanceToThreshold(regionalDist, minDist, maxDist))
+        .length,
+    ).toBeGreaterThanOrEqual(2)
+
+    const cityCluster: PlanetCluster = {
       id: 'cluster-ny',
       centroid: { lat: 40.77, lon: -73.93 },
       count: 2,
       sites: [SITE_A, SITE_B],
     }
-
-    const next = selectCluster(initial, multiCluster, 4.0, 1.5)
-
-    expect(next.selectedSite).toBeNull()
-    expect(next.flyToTarget).not.toBeNull()
-    expect(next.flyToTarget?.lat).toBe(40.77)
-    expect(next.flyToTarget?.lon).toBe(-73.93)
-    expect(next.flyToTarget?.distance).toBe(2.75)
+    const cityNext = selectCluster(regionalNext, cityCluster, regionalDist, minDist, maxDist)
+    const cityDist = cityNext.flyToTarget?.distance ?? regionalDist
+    expect(
+      clusterCemeteries(cityCluster.sites, zoomDistanceToThreshold(cityDist, minDist, maxDist)),
+    ).toHaveLength(2)
   })
 
   it('selects the cemetery and flies to minDistance when selecting a single-site cluster', () => {

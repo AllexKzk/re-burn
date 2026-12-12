@@ -67,14 +67,14 @@ Start the API and frontend in separate terminals:
 ```sh
 # Set PostgreSQL connection variables PGHOST, PGUSER, PGDATABASE and PGPASSWORD
 # for your local database before starting the API.
-cd backend && uv run uvicorn app.main:app --reload
+cd backend && uv run uvicorn app.main:app --reload --port 8100
 ```
 
 ```sh
 cd frontend && npm run dev
 ```
 
-Visit http://localhost:8000 for the API response, http://localhost:8000/health for the health check, and http://localhost:5173 for the frontend.
+Visit http://localhost:8100 for the API response, http://localhost:8100/health for the health check, and http://localhost:5173 for the frontend.
 
 Alternatively, install Docker and Docker Compose, then configure a local database password and start the containers:
 

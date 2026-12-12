@@ -111,8 +111,8 @@ describe('PlanetView', () => {
     const [lat, lon, distance] = vi.mocked(sceneMocks.controller.flyTo).mock.calls[0]
     expect(lat).toBeCloseTo(48.86, 1)
     expect(lon).toBeCloseTo(2.35, 1)
-    expect(distance).toBeGreaterThanOrEqual(1.45)
-    expect(distance).toBeLessThan(3.2)
+    expect(distance).toBeGreaterThanOrEqual(1.00032)
+    expect(distance).toBeLessThan(1.05)
   })
 
   it('renders projected cluster badges and single-cemetery pins, zooming on cluster click and selecting on pin click', async () => {
@@ -146,11 +146,13 @@ describe('PlanetView', () => {
     firstBadge.click()
     await nextTick()
     expect(sceneMocks.controller.flyTo).toHaveBeenCalledTimes(1)
+    const zoomedDistance = vi.mocked(sceneMocks.controller.flyTo).mock.calls[0][2]
+    expect(zoomedDistance).toBeLessThan(5.0)
     expect(host.querySelector('[data-cemetery-card]')).toBeNull()
 
     // Close zoom: individual cemetery pins should appear
     vi.mocked(sceneMocks.controller.flyTo).mockClear()
-    onFrame?.(1.45)
+    onFrame?.(1.00032)
     await nextTick()
 
     expect(host.querySelectorAll('[data-cluster-badge]')).toHaveLength(0)
@@ -171,7 +173,7 @@ describe('PlanetView', () => {
     await nextTick()
 
     const onFrame = sceneMocks.getLastOptions()?.onFrame
-    onFrame?.(1.45)
+    onFrame?.(1.00032)
     await nextTick()
 
     const pin = host.querySelector<HTMLButtonElement>('[data-cemetery-pin]')

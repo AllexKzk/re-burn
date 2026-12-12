@@ -1,3 +1,4 @@
+import { computeNextDetailDistance } from '../domain/clustering'
 import type { CemeterySite, GeoPoint, PlanetCluster } from '../domain/types'
 
 /** Camera fly-to destination on the planet surface at a target zoom distance. */
@@ -59,21 +60,29 @@ export function focusLocation(
   }
 }
 
+const DEFAULT_MAX_DISTANCE = 5.5
+
 /**
  * Handle clicking a cluster marker: single-site clusters select the cemetery,
- * while multi-site clusters zoom halfway toward `minDistance`.
+ * while multi-site clusters zoom in far enough to transition to the next level of detail.
  */
 export function selectCluster(
   state: PlanetViewState,
   cluster: PlanetCluster,
   currentDistance: number,
   minDistance: number,
+  maxDistance = DEFAULT_MAX_DISTANCE,
 ): PlanetViewState {
   if (cluster.count === 1 && cluster.sites.length > 0) {
     return selectSite(state, cluster.sites[0], minDistance)
   }
 
-  const nextDistance = Math.max(minDistance, minDistance + (currentDistance - minDistance) * 0.5)
+  const nextDistance = computeNextDetailDistance(
+    cluster.sites,
+    currentDistance,
+    minDistance,
+    maxDistance,
+  )
   return focusLocation(state, cluster.centroid, nextDistance)
 }
 

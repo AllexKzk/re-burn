@@ -45,7 +45,7 @@ This document indexes the current repository files and the planned modular monol
 ## Frontend Modules (`frontend/src/`)
 
 ### Module: `cemetery3d` (`frontend/src/cemetery3d/`)
-- **Overview**: Stage 1 minimalist pastel 3D Planet globe (`domain/types.ts`, `domain/coordinates.ts`, `domain/cities.ts`, `domain/clustering.ts`, `application/planetState.ts`, `infrastructure/planetScene.ts`, `components/PlanetView.vue`) with zoom-based clustering across 7 cities and unit tests (`frontend/tests/cemetery3d/coordinates.test.ts`, `frontend/tests/cemetery3d/clustering.test.ts`, `frontend/tests/cemetery3d/planetState.test.ts`, `frontend/tests/cemetery3d/planetScene.test.ts`, `frontend/tests/cemetery3d/PlanetView.test.ts`).
+- **Overview**: Stage 1 stylized Earth-like 3D Planet globe with continents, ocean, minimalist terrain relief (mountains, lakes, forests), and close-zoom city/park dioramas (`domain/types.ts`, `domain/coordinates.ts`, `domain/continents.ts`, `domain/cities.ts`, `domain/clustering.ts`, `domain/environment.ts`, `application/planetState.ts`, `infrastructure/planetScene.ts`, `components/PlanetView.vue`), multi-level LOD clustering across 7 cities, and unit + performance tests (`frontend/tests/cemetery3d/coordinates.test.ts`, `frontend/tests/cemetery3d/continents.test.ts`, `frontend/tests/cemetery3d/clustering.test.ts`, `frontend/tests/cemetery3d/environment.test.ts`, `frontend/tests/cemetery3d/planetState.test.ts`, `frontend/tests/cemetery3d/planetScene.test.ts`, `frontend/tests/cemetery3d/PlanetView.test.ts`, `frontend/tests/cemetery3d/optimization.test.ts`).
 - **Status**: Stage 1 3D Planet implemented and integrated in `App.vue`; Stage 2 3D Micro Cemetery (`InstancedMesh`) planned.
 
 ### Module: `persona` (`frontend/src/modules/persona/`)

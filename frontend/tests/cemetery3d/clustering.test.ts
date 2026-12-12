@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { CEMETERY_SITES } from '../../src/cemetery3d/domain/cities'
-import { clusterCemeteries, zoomDistanceToThreshold } from '../../src/cemetery3d/domain/clustering'
+import {
+  clusterCemeteries,
+  computeFramingDistance,
+  computeNextDetailDistance,
+  zoomDistanceToThreshold,
+} from '../../src/cemetery3d/domain/clustering'
 
 describe('CEMETERY_SITES', () => {
   const expectedCities = [
@@ -111,5 +116,42 @@ describe('clusterCemeteries', () => {
 
     expect(reversed.map((c) => c.id)).toEqual(forward.map((c) => c.id))
     expect(reversed.map((c) => c.count)).toEqual(forward.map((c) => c.count))
+  })
+})
+
+describe('computeNextDetailDistance & computeFramingDistance', () => {
+  const minDist = 1.00032
+  const maxDist = 5.5
+
+  it('transitions every regional and city cluster to the next level of detail in a single step', () => {
+    // Test from far regional zoom (where cities merge) all the way down to individual spots
+    const farThreshold = zoomDistanceToThreshold(5.0, minDist, maxDist)
+    const regionalClusters = clusterCemeteries(CEMETERY_SITES, farThreshold)
+    expect(regionalClusters.some((c) => c.count > 3)).toBe(true)
+
+    for (const regional of regionalClusters) {
+      if (regional.count <= 1) continue
+      const nextDist = computeNextDetailDistance(regional.sites, 5.0, minDist, maxDist)
+      expect(nextDist).toBeLessThan(5.0)
+      expect(nextDist).toBeGreaterThanOrEqual(minDist)
+
+      const nextThreshold = zoomDistanceToThreshold(nextDist, minDist, maxDist)
+      const subClusters = clusterCemeteries(regional.sites, nextThreshold)
+      expect(subClusters.length).toBeGreaterThanOrEqual(2)
+
+      // Clicking any remaining multi-site sub-cluster (city or neighborhood) must also split it
+      for (const sub of subClusters) {
+        if (sub.count <= 1) continue
+        const cityDist = computeNextDetailDistance(sub.sites, nextDist, minDist, maxDist)
+        const cityThreshold = zoomDistanceToThreshold(cityDist, minDist, maxDist)
+        const citySplit = clusterCemeteries(sub.sites, cityThreshold)
+        expect(citySplit.length).toBeGreaterThanOrEqual(2)
+      }
+    }
+  })
+
+  it('returns minDist for single-site or zero-span inputs', () => {
+    expect(computeFramingDistance([CEMETERY_SITES[0]], minDist, maxDist)).toBe(minDist)
+    expect(computeNextDetailDistance([CEMETERY_SITES[0]], 3.2, minDist, maxDist)).toBe(minDist)
   })
 })

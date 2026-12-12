@@ -105,7 +105,8 @@ test('enters Plot Grid when PlanetView emits enter-cemetery', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ plots }) }))
   const element = await mountApp()
 
-  sceneMocks.getLastOptions()?.onFrame?.(1.45)
+  const minDistance = sceneMocks.getLastOptions()?.minDistance ?? 1.00032
+  sceneMocks.getLastOptions()?.onFrame?.(minDistance)
   await nextTick()
 
   const pin = element.querySelector<HTMLButtonElement>('[data-cemetery-pin]')
