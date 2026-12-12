@@ -111,12 +111,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`backend/app/main.py`](../backend/app/main.py)
 
 ### Classes
-- **`class PlotUpdate`** (L12)
+- **`class PlotUpdate`** (L14)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L18 | 34 |
+| `_configure_app_logging` | `_configure_app_logging() -> None` | L20 | 1 |
+| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L29 | 34 |
 
 ## [`backend/app/personas/application.py`](../backend/app/personas/application.py)
 
