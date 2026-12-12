@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.adapters.llm.client import LLMClientError, OpenAICompatibleLLMClient
 from app.adapters.llm.personas import OpenAICompatiblePersonaChatAdapter
-from app.core.config import load_settings, redact_secrets
+
 from app.personas.application import (
     PersonaChatPort,
     PersonaProfile,
@@ -19,7 +19,6 @@ from app.personas.domain import (
     MAX_CHAT_QUERY_CHARS,
     PersonaChatQuery,
     RetrievedFact,
-    scrub_pii,
 )
 from app.personas.infrastructure import (
     FakePersonaChatAdapter,
@@ -73,10 +72,8 @@ def _chunk_text(text: str, chunk_size: int = 24) -> list[str]:
 
 
 def _sanitize_error_detail(exc: Exception) -> str:
-    """Redact configured secrets and PII/credentials from streamed error details."""
-    settings = load_settings()
-    masked = redact_secrets(str(exc), [settings.llm_api_key, settings.database_url])
-    return scrub_pii(masked)[:300] or "Chat streaming failed"
+    """Return a generic client-safe error detail without exposing exception internals."""
+    return "Chat streaming failed"
 
 
 @router.post("/{persona_id}/chat/stream")
