@@ -1,5 +1,3 @@
-import os
-
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -7,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.cemetery.storage import create_database, read_grid, update_grid
+from app.core.config import load_settings
 
 
 class PlotUpdate(BaseModel):
@@ -17,7 +16,8 @@ class PlotUpdate(BaseModel):
 
 def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI()
-    engine = create_database(database_url or os.getenv("DATABASE_URL") or "postgresql+psycopg://")
+    resolved_db_url = database_url or load_settings().database_url.get_secret_value()
+    engine = create_database(resolved_db_url)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:

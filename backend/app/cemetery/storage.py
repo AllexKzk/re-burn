@@ -5,6 +5,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     Table,
+    bindparam,
     create_engine,
     inspect,
     select,
@@ -90,10 +91,24 @@ def recalculate(connection: Connection) -> None:
             plot.c.cemetery_id == 1, plot.c.x < 5, plot.c.y < 5
         )
     ).all()
+    if not rows:
+        return
     anchors = [Anchor((row.x, row.y), row.entered_price - 1, 1) for row in rows]
-    for row in rows:
-        calculated = value_plot((row.x, row.y), 1, anchors).total
-        connection.execute(
-            update(plot).where(plot.c.cemetery_id == 1, plot.c.x == row.x, plot.c.y == row.y)
-            .values(price=calculated)
+    updates = [
+        {
+            "b_x": row.x,
+            "b_y": row.y,
+            "price": value_plot((row.x, row.y), 1, anchors).total,
+        }
+        for row in rows
+    ]
+    connection.execute(
+        update(plot)
+        .where(
+            plot.c.cemetery_id == 1,
+            plot.c.x == bindparam("b_x"),
+            plot.c.y == bindparam("b_y"),
         )
+        .values(price=bindparam("price")),
+        updates,
+    )

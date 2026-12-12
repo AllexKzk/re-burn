@@ -10,7 +10,15 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["httpx2", "mypy", "pytest", "ruff"]
+dev = [
+    "httpx2",
+    "hypothesis",
+    "import-linter>=2.17",
+    "mutmut",
+    "mypy",
+    "pytest",
+    "ruff",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
@@ -24,6 +32,57 @@ exclude = ["^mutants/"]
 target-version = "py311"
 extend-exclude = ["mutants"]
 
+[tool.ruff.lint]
+extend-select = ["S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
 [tool.mutmut]
 source_paths = ["app/cemetery/valuation.py"]
 pytest_add_cli_args_test_selection = ["tests/test_valuation.py"]
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain must not import infrastructure or external frameworks"
+type = "forbidden"
+source_modules = [
+    "app.cemetery.valuation",
+    "app.*.domain",
+]
+forbidden_modules = [
+    "app.cemetery.storage",
+    "app.*.infrastructure",
+    "app.*.application",
+    "fastapi",
+    "sqlalchemy",
+    "psycopg",
+    "httpx",
+    "openai",
+    "anthropic",
+    "google",
+    "mcp",
+    "langfuse",
+]
+allow_indirect_imports = false
+
+[[tool.importlinter.contracts]]
+name = "Application must not import infrastructure"
+type = "forbidden"
+source_modules = [
+    "app.*.application",
+]
+forbidden_modules = [
+    "app.cemetery.storage",
+    "app.*.infrastructure",
+    "fastapi",
+    "sqlalchemy",
+    "psycopg",
+    "openai",
+    "anthropic",
+    "google",
+]
+allow_indirect_imports = false

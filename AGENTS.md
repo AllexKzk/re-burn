@@ -40,10 +40,10 @@ cd frontend && npm run dev
 
 ```bash
 # Backend
-cd backend && uv run ruff check . && uv run mypy . && uv run pytest
+cd backend && uv run ruff check . && uv run mypy . && uv run lint-imports && uv run pytest
 
 # Frontend
-cd frontend && npm run typecheck && npm run lint && npm run test
+cd frontend && npm run typecheck && npm run lint && npm run lint:arch && npm run test
 ```
 
 ---
@@ -68,6 +68,8 @@ For in-depth architectural details, roadmap, and conventions, refer to the docum
 | [`README.md`](./README.md) | Project overview and core feature summary | Documentation Entrypoint |
 | [`context/architecture.md`](./context/architecture.md) | Modular monolith boundaries & guardrails | Architecture Spec |
 | [`context/project_plan.md`](./context/project_plan.md) | 5-week MVP roadmap & priorities | Roadmap Spec |
+| [`docs/adr/0001-architecture-and-ai-boundary.md`](./docs/adr/0001-architecture-and-ai-boundary.md) | Layering & AI contract ports (`/adr`) | Architecture Decision |
+| [`docs/security/threat-model.md`](./docs/security/threat-model.md) | OWASP LLM Top 10 & Lethal Trifecta mitigations | Security Spec |
 
 ---
 
@@ -79,14 +81,17 @@ Follow these rules on every task:
 2. **Never Break Checks**: Always run `make check` before completing a task. Once `backend/` and `frontend/` are scaffolded, ensure `ruff`, `mypy`, `pytest`, `vue-tsc`, `eslint`, and `vitest` pass.
 3. **Preserve Domain & Privacy Guardrails**:
    - **Decoupled Domains**: Backend modules (`cemetery`, `personas`, `wills`) must not import each other's internal DB models directly; communicate through service interfaces.
+   - **Domain Must Not Import Infrastructure**: Pure domain modules (`app.cemetery.valuation`, `app.*.domain`, and frontend `domain/` modules) must never import infrastructure, database/storage layers, HTTP/UI frameworks, or external LLM/AI SDKs (enforced automatically via `import-linter` and `dependency-cruiser` in `make check`; see [`docs/adr/0001-architecture-and-ai-boundary.md`](./docs/adr/0001-architecture-and-ai-boundary.md)).
    - **PII Redaction First**: Raw chat logs must pass through the PII scrubber before chunking, embedding, or LLM extraction.
    - **Zero-Leakage for Wills**: Never log, serialize, or expose decrypted will payloads, encryption keys, or Dead Man's Switch trigger tokens.
 4. **No Speculative Abstractions**: Solve only the immediate problem. Do not add unused configuration or premature abstractions.
-5. **Agent Operations**:
-   - Do not read, log, or commit real `.env` files, private keys, or credentials. Document placeholders in `.env.example` only.
-   - Never run destructive commands such as `git push --force`, `git reset --hard`, `rm -rf`, or database `DROP` / `TRUNCATE` without explicit prior user approval.
-   - Do not merge PRs with `gh pr merge` without explicit prior user approval.
-   - Tests must not make real network requests or paid LLM calls; use mocks or local fixtures.
+5. **Agent Operations & Security Prohibitions**:
+   - **No Unverified Packages (Slopsquatting Defense):** Do not autonomously install new dependencies (`uv add`, `pip install`, `npm install`) without verifying the exact package name, necessity, and user approval.
+   - **No Secret Exposure:** Never read, log, or commit real `.env` files, private keys, or credentials, and never hardcode secrets in code or tests. Document placeholders in `.env.example` only.
+   - **No Unsafe Execution or Deserialization:** Never use `shell=True` in subprocess calls, `eval()` / `exec()`, unsafe deserialization (`pickle`, `yaml.load` without `SafeLoader`), or suppress security findings/errors (`# noqa: S...`, broad `except: pass`) without explicit justification.
+   - **No Destructive Commands:** Never run destructive commands such as `git push --force`, `git reset --hard`, `rm -rf`, or database `DROP` / `TRUNCATE` without explicit prior user approval.
+   - **No Autonomous PR Merges:** Do not merge PRs with `gh pr merge` without explicit prior user approval.
+   - **Offline Tests:** Tests must not make real network requests or paid LLM calls; use mocks or local fixtures.
 
 ### Commit Naming
 
