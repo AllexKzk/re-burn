@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import PersonaChatDrawer from './components/PersonaChatDrawer.vue'
 
 type Plot = { x: number; y: number; price: number }
 
@@ -180,6 +181,10 @@ onMounted(loadGrid)
           <p class="note">
             Plot values reflect the combined influence of all prices set across the cemetery.
           </p>
+          <PersonaChatDrawer
+            :persona-id="`plot-${selected.x}-${selected.y}`"
+            :plot-label="`${selected.x + 1} / ${selected.y + 1}`"
+          />
         </template>
         <p
           v-else
