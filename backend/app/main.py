@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.cemetery.storage import create_database, read_grid, update_grid
 from app.core.config import load_settings
+from app.personas.router import router as personas_router
 
 
 class PlotUpdate(BaseModel):
@@ -16,6 +17,7 @@ class PlotUpdate(BaseModel):
 
 def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI()
+    app.include_router(personas_router)
     resolved_db_url = database_url or load_settings().database_url.get_secret_value()
     engine = create_database(resolved_db_url)
 

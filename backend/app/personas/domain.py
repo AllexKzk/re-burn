@@ -1,11 +1,24 @@
 import re
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 MAX_ARCHIVE_MESSAGES = 500
 MAX_MESSAGE_CHARS = 4_000
 MAX_CHAT_QUERY_CHARS = 1_000
 MAX_RETRIEVED_FACTS = 10
+MAX_TOOL_QUERY_CHARS = 200
+MAX_TOOL_LIMIT = 5
+DEFAULT_TOOL_LIMIT = 3
+MAX_TOOL_OUTPUT_CHARS = 2_000
+TOOL_OUTPUT_TRUNCATION_MARKER = "\n...[TRUNCATED]"
+
+ALLOWED_PERSONA_TOOLS: frozenset[str] = frozenset(
+    {
+        "search_persona_memory",
+        "search_persona_reactions",
+    }
+)
 
 _PII_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bsk-[A-Za-z0-9_-]{8,}\b"), "[REDACTED_KEY]"),
@@ -16,6 +29,8 @@ _PII_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 _DELIMITER_TAG_RE = re.compile(r"</?\s*(system|untrusted_user_message|retrieved_fact|instructions)\b[^>]*>", re.IGNORECASE)
+_SAFE_FACT_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+_SAFE_PERSONA_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
 
 class RawChatMessage(BaseModel):
@@ -55,6 +70,20 @@ class PersonaChatQuery(BaseModel):
 
     persona_id: str = Field(min_length=1, max_length=64)
     user_message: str = Field(min_length=1, max_length=MAX_CHAT_QUERY_CHARS)
+
+    @field_validator("persona_id")
+    @classmethod
+    def _valid_persona_id(cls, value: str) -> str:
+        if ".." in value or not _SAFE_PERSONA_ID_RE.fullmatch(value):
+            raise ValueError("Invalid persona_id format")
+        return value
+
+    @field_validator("user_message")
+    @classmethod
+    def _non_blank_user_message(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("user_message must not be blank")
+        return value
 
 
 class RetrievedFact(BaseModel):
@@ -116,6 +145,8 @@ def build_isolated_prompt_context(
     for fact in facts:
         if fact.persona_id != query.persona_id:
             raise ValueError("Cross-tenant fact access denied")
+        if not _SAFE_FACT_ID_RE.fullmatch(fact.fact_id):
+            raise ValueError("Invalid fact_id")
         safe_fact = neutralize_untrusted_text(scrub_pii(fact.content))
         sanitized_facts.append(f'<retrieved_fact id="{fact.fact_id}">{safe_fact}</retrieved_fact>')
 
@@ -125,3 +156,75 @@ def build_isolated_prompt_context(
         facts_block="\n".join(sanitized_facts),
         user_message_block=f"<untrusted_user_message>{safe_user_msg}</untrusted_user_message>",
     )
+
+
+def _validate_safe_tool_text(value: str) -> str:
+    """Reject blank strings, null bytes, path traversal, and prompt-delimiter control tags."""
+    if not value.strip():
+        raise ValueError("Tool query cannot be blank")
+    if "\x00" in value:
+        raise ValueError("Null bytes are not allowed in tool arguments")
+    if ".." in value or "/" in value or "\\" in value:
+        raise ValueError("Path traversal characters are not allowed in tool arguments")
+    if _DELIMITER_TAG_RE.search(value):
+        raise ValueError("Control delimiter tags are not allowed in tool arguments")
+    return value
+
+
+SafeToolText = Annotated[
+    str,
+    Field(min_length=1, max_length=MAX_TOOL_QUERY_CHARS),
+    AfterValidator(_validate_safe_tool_text),
+]
+
+
+class SearchPersonaMemoryArgs(BaseModel):
+    """Strict validated arguments for the read-only search_persona_memory tool."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    query: SafeToolText
+    limit: int = Field(default=DEFAULT_TOOL_LIMIT, ge=1, le=MAX_TOOL_LIMIT)
+
+
+class SearchPersonaReactionsArgs(BaseModel):
+    """Strict validated arguments for the read-only search_persona_reactions tool."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    situation: SafeToolText
+    limit: int = Field(default=DEFAULT_TOOL_LIMIT, ge=1, le=MAX_TOOL_LIMIT)
+
+
+PersonaToolArgs = SearchPersonaMemoryArgs | SearchPersonaReactionsArgs
+
+_TOOL_ARG_MODELS: dict[str, type[SearchPersonaMemoryArgs] | type[SearchPersonaReactionsArgs]] = {
+    "search_persona_memory": SearchPersonaMemoryArgs,
+    "search_persona_reactions": SearchPersonaReactionsArgs,
+}
+
+
+def validate_allowed_tool_name(tool_name: str) -> str:
+    """Enforce the explicit persona tool allowlist before any argument parsing or dispatch."""
+    if tool_name not in ALLOWED_PERSONA_TOOLS:
+        raise ValueError(f"Tool '{tool_name}' is not allowed")
+    return tool_name
+
+
+def validate_tool_arguments(tool_name: str, raw_args: dict[str, Any]) -> PersonaToolArgs:
+    """Validate tool name against allowlist and parse strict arguments before execution."""
+    allowed_name = validate_allowed_tool_name(tool_name)
+    model_cls = _TOOL_ARG_MODELS[allowed_name]
+    return model_cls.model_validate(raw_args)
+
+
+def truncate_tool_output(output: str, max_chars: int = MAX_TOOL_OUTPUT_CHARS) -> str:
+    """Deterministically cap tool output length with an explicit truncation marker."""
+    if max_chars < 1:
+        raise ValueError("max_chars must be at least 1")
+    if len(output) <= max_chars:
+        return output
+    if max_chars <= len(TOOL_OUTPUT_TRUNCATION_MARKER):
+        return output[:max_chars]
+    keep = max_chars - len(TOOL_OUTPUT_TRUNCATION_MARKER)
+    return f"{output[:keep]}{TOOL_OUTPUT_TRUNCATION_MARKER}"
