@@ -1,10 +1,55 @@
 // @vitest-environment jsdom
 import { createApp, nextTick } from 'vue'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { PlanetSceneController, PlanetSceneOptions, ProjectedCluster } from '../src/cemetery3d/infrastructure/planetScene'
+import type { PlanetCluster } from '../src/cemetery3d/domain/types'
+
+const sceneMocks = vi.hoisted(() => {
+  const controller: PlanetSceneController = {
+    flyTo: vi.fn(),
+    projectClusters: vi.fn((clusters: readonly PlanetCluster[]): ProjectedCluster[] =>
+      clusters.map((cluster, idx) => ({
+        cluster,
+        x: 100 + idx * 40,
+        y: 150,
+        visible: true,
+      })),
+    ),
+    getCameraDistance: vi.fn(() => 3.2),
+    resize: vi.fn(),
+    step: vi.fn(),
+    dispose: vi.fn(),
+  }
+
+  let lastOptions: PlanetSceneOptions | undefined
+  const createPlanetScene = vi.fn((_container: HTMLElement, options?: PlanetSceneOptions) => {
+    lastOptions = options
+    return controller
+  })
+
+  return {
+    controller,
+    createPlanetScene,
+    getLastOptions: () => lastOptions,
+    resetLastOptions: () => {
+      lastOptions = undefined
+    },
+  }
+})
+
+vi.mock('../src/cemetery3d/infrastructure/planetScene', () => ({
+  createPlanetScene: sceneMocks.createPlanetScene,
+}))
+
 import App from '../src/App.vue'
 
 const plots = Array.from({ length: 25 }, (_, index) => ({ x: index % 5, y: Math.floor(index / 5), price: 1 }))
 let cleanup: (() => void) | undefined
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  sceneMocks.resetLastOptions()
+})
 
 afterEach(() => {
   cleanup?.()
@@ -12,7 +57,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mount() {
+async function mountApp() {
   const element = document.createElement('div')
   document.body.append(element)
   const app = createApp(App)
@@ -22,6 +67,62 @@ async function mount() {
   await nextTick()
   return element
 }
+
+async function mount() {
+  const element = await mountApp()
+  ;(element.querySelector('[data-view-toggle="grid"]') as HTMLButtonElement | null)?.click()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+  return element
+}
+
+test('renders 3D Planet as the default landing view and toggles to Plot Grid and back', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ plots }) }))
+  const element = await mountApp()
+
+  const planetToggle = element.querySelector('[data-view-toggle="planet"]') as HTMLButtonElement | null
+  const gridToggle = element.querySelector('[data-view-toggle="grid"]') as HTMLButtonElement | null
+  expect(planetToggle?.getAttribute('aria-pressed')).toBe('true')
+  expect(gridToggle?.getAttribute('aria-pressed')).toBe('false')
+  expect(element.querySelector('[data-planet-canvas]')).not.toBeNull()
+  expect(element.querySelectorAll('[data-plot]')).toHaveLength(0)
+
+  gridToggle?.click()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+
+  expect(planetToggle?.getAttribute('aria-pressed')).toBe('false')
+  expect(gridToggle?.getAttribute('aria-pressed')).toBe('true')
+  expect(element.querySelector('[data-planet-canvas]')).toBeNull()
+  expect(element.querySelectorAll('[data-plot]')).toHaveLength(25)
+
+  planetToggle?.click()
+  await nextTick()
+  expect(element.querySelector('[data-planet-canvas]')).not.toBeNull()
+})
+
+test('enters Plot Grid when PlanetView emits enter-cemetery', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ plots }) }))
+  const element = await mountApp()
+
+  const minDistance = sceneMocks.getLastOptions()?.minDistance ?? 1.00032
+  sceneMocks.getLastOptions()?.onFrame?.(minDistance)
+  await nextTick()
+
+  const pin = element.querySelector<HTMLButtonElement>('[data-cemetery-pin]')
+  expect(pin).not.toBeNull()
+  pin?.click()
+  await nextTick()
+
+  const enterBtn = element.querySelector<HTMLButtonElement>('[data-enter-cemetery]')
+  expect(enterBtn).not.toBeNull()
+  enterBtn?.click()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+
+  expect(element.querySelector('[data-view-toggle="grid"]')?.getAttribute('aria-pressed')).toBe('true')
+  expect(element.querySelectorAll('[data-plot]')).toHaveLength(25)
+})
 
 test('loads the cemetery and displays 25 prices', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ plots }) }))

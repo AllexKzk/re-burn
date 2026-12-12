@@ -12,7 +12,7 @@ This document indexes the current repository files and the planned modular monol
 | [`backend/app/main.py`](../backend/app/main.py) | Backend | FastAPI hello-world, health and cemetery grid endpoints |
 | [`backend/app/cemetery/valuation.py`](../backend/app/cemetery/valuation.py) | Backend | Pure cemetery plot valuation and per-anchor breakdown |
 | [`backend/app/cemetery/storage.py`](../backend/app/cemetery/storage.py) | Backend | Persistent cemetery and plot initialization, retrieval and atomic recalculation |
-| [`frontend/src/App.vue`](../frontend/src/App.vue) | Frontend | Vue hello-world view |
+| [`frontend/src/App.vue`](../frontend/src/App.vue) | Frontend | Root Vue shell with 3D Planet landing view and 2D Plot Grid toggle |
 | [`compose.yml`](../compose.yml) | Infrastructure | Local frontend, backend, and PostgreSQL services |
 | [`AGENTS.md`](../AGENTS.md) | Config / Docs | Primary AI agent instructions, verified commands, and rules |
 | [`Makefile`](../Makefile) | Build / Check | Runs `make check` for repo structure, secret checks, and conditional backend/frontend checks |
@@ -42,11 +42,11 @@ This document indexes the current repository files and the planned modular monol
 
 ---
 
-## Planned Frontend Modules (`frontend/src/modules/`)
+## Frontend Modules (`frontend/src/`)
 
-### Module: `cemetery3d` (`frontend/src/modules/cemetery3d/`)
-- **Overview**: Dual-stage Three.js visualization separating the Macro Planet (GeoJSON globe + fly-to camera) from the Micro Cemetery (`InstancedMesh` gravestones on a local `(x, z)` grid).
-- **Status**: Planned (Week 1–2 MVP focus).
+### Module: `cemetery3d` (`frontend/src/cemetery3d/`)
+- **Overview**: Stage 1 stylized Earth-like 3D Planet globe with continents, ocean, minimalist terrain relief (mountains, lakes, forests), and close-zoom city/park dioramas (`domain/types.ts`, `domain/coordinates.ts`, `domain/continents.ts`, `domain/cities.ts`, `domain/clustering.ts`, `domain/environment.ts`, `application/planetState.ts`, `infrastructure/planetScene.ts`, `components/PlanetView.vue`), multi-level LOD clustering across 7 cities, and unit + performance tests (`frontend/tests/cemetery3d/coordinates.test.ts`, `frontend/tests/cemetery3d/continents.test.ts`, `frontend/tests/cemetery3d/clustering.test.ts`, `frontend/tests/cemetery3d/environment.test.ts`, `frontend/tests/cemetery3d/planetState.test.ts`, `frontend/tests/cemetery3d/planetScene.test.ts`, `frontend/tests/cemetery3d/PlanetView.test.ts`, `frontend/tests/cemetery3d/optimization.test.ts`).
+- **Status**: Stage 1 3D Planet implemented and integrated in `App.vue`; Stage 2 3D Micro Cemetery (`InstancedMesh`) planned.
 
 ### Module: `persona` (`frontend/src/modules/persona/`)
 - **Overview**: Chat archive upload flow, extracted trait preview, and gravestone-linked clone chat drawer.
