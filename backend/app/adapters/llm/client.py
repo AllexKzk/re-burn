@@ -1,7 +1,8 @@
 import asyncio
+import json
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from typing import Any
 
 import httpx2
@@ -213,6 +214,120 @@ class OpenAICompatibleLLMClient:
                 return self._build_result(response.json(), started_at)
 
         raise last_error or LLMTransientError("LLM request failed after retries")
+
+    async def _consume_stream(
+        self,
+        response: httpx2.Response,
+        started_at: float,
+    ) -> AsyncIterator[str]:
+        yielded_any = False
+        resolved_model = self._model
+        input_tokens = 0
+        output_tokens = 0
+        async for line in response.aiter_lines():
+            chunk_data = _parse_stream_line(line)
+            if chunk_data is None:
+                continue
+            if chunk_data.get("model"):
+                resolved_model = str(chunk_data["model"])
+            usage = chunk_data.get("usage")
+            if isinstance(usage, dict):
+                input_tokens = int(usage.get("prompt_tokens") or input_tokens)
+                output_tokens = int(usage.get("completion_tokens") or output_tokens)
+            delta = _extract_stream_delta(chunk_data)
+            if delta:
+                yielded_any = True
+                yield delta
+
+        if not yielded_any:
+            raise LLMEmptyResponseError("LLM stream returned empty content")
+
+        latency_ms = round((time.monotonic() - started_at) * 1000.0, 2)
+        logger.info(
+            "llm.stream_chat_completion model=%s latency_ms=%.2f input_tokens=%d output_tokens=%d",
+            resolved_model,
+            latency_ms,
+            input_tokens,
+            output_tokens,
+        )
+
+    async def stream_chat_completion(
+        self,
+        messages: Sequence[Mapping[str, Any]],
+        *,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        """Stream text deltas from POST /chat/completions with stream=True and bounded retries."""
+        payload = self._build_payload(
+            messages,
+            max_tokens=max_tokens,
+            response_format=None,
+            tools=None,
+            tool_choice=None,
+        )
+        payload["stream"] = True
+
+        url = f"{self._base_url}/chat/completions"
+        headers = self._build_headers()
+        started_at = time.monotonic()
+
+        async with httpx2.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
+            for attempt in range(self._max_retries + 1):
+                try:
+                    async with client.stream("POST", url, json=payload, headers=headers) as response:
+                        status = response.status_code
+                        if status in _NON_RETRYABLE_STATUS_CODES or (400 <= status < 500 and status != 429):
+                            raise LLMNonRetryableError(
+                                f"LLM stream failed with non-retryable status {status}",
+                                status_code=status,
+                            )
+                        if status in _TRANSIENT_STATUS_CODES or status >= 500:
+                            err = LLMTransientError(
+                                f"LLM stream failed with transient status {status}",
+                                status_code=status,
+                            )
+                            if attempt < self._max_retries:
+                                await self._sleep_fn(self._backoff_base_seconds * (2**attempt))
+                                continue
+                            raise err
+
+                        async for delta in self._consume_stream(response, started_at):
+                            yield delta
+                        return
+                except (httpx2.TimeoutException, httpx2.NetworkError, httpx2.TransportError) as exc:
+                    safe_detail = self._safe_error_message(str(exc))
+                    last_error = LLMTransientError(f"LLM stream transport failure: {safe_detail}")
+                    if attempt < self._max_retries:
+                        await self._sleep_fn(self._backoff_base_seconds * (2**attempt))
+                        continue
+                    raise last_error from exc
+
+
+def _parse_stream_line(line: str) -> dict[str, Any] | None:
+    stripped = line.strip()
+    if not stripped.startswith("data:"):
+        return None
+    raw = stripped[5:].strip()
+    if not raw or raw == "[DONE]":
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise LLMEmptyResponseError("LLM stream returned malformed JSON chunk") from exc
+    if not isinstance(parsed, dict):
+        raise LLMEmptyResponseError("LLM stream chunk must be a JSON object")
+    return parsed
+
+
+def _extract_stream_delta(chunk: dict[str, Any]) -> str:
+    choices = chunk.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return ""
+    delta = choices[0].get("delta")
+    if not isinstance(delta, dict):
+        return ""
+    content = delta.get("content")
+    return content if isinstance(content, str) else ""
 
 
 def _parse_tool_calls(raw_tool_calls: Any) -> list[LLMToolCall]:

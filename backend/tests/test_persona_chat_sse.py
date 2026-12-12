@@ -154,3 +154,51 @@ def test_chat_stream_emits_redacted_error_event_on_failure(monkeypatch: Any) -> 
     assert events[-1]["type"] == "error"
     assert all(ev["type"] != "done" for ev in events)
     assert "[REDACTED]" in events[-1]["detail"]
+
+
+def test_chat_stream_uses_live_stream_reply_for_openai_compatible_adapter() -> None:
+    import json
+
+    import httpx2
+    from pydantic import SecretStr
+
+    from app.adapters.llm import (
+        OpenAICompatibleLLMClient,
+        OpenAICompatiblePersonaChatAdapter,
+    )
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        lines = [
+            f"data: {json.dumps({'choices': [{'delta': {'content': 'Warm '}}]})}\n\n",
+            f"data: {json.dumps({'choices': [{'delta': {'content': 'memory.'}}]})}\n\n",
+            "data: [DONE]\n\n",
+        ]
+        return httpx2.Response(
+            200,
+            content="".join(lines).encode("utf-8"),
+            headers={"Content-Type": "text/event-stream"},
+        )
+
+    llm_client = OpenAICompatibleLLMClient(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=SecretStr("sk-test"),
+        model="google/gemini-2.5-flash",
+        transport=httpx2.MockTransport(handler),
+    )
+    adapter = OpenAICompatiblePersonaChatAdapter(llm_client)
+
+    app = create_app("sqlite+pysqlite:///:memory:")
+    app.dependency_overrides[get_persona_chat_port] = lambda: adapter
+    client = TestClient(app)
+
+    response = client.post(
+        "/personas/alice-1/chat/stream",
+        json={"user_message": "Tell me something"},
+    )
+
+    assert response.status_code == 200
+    events = _parse_sse_events(response.text)
+    assert [ev["type"] for ev in events] == ["status", "delta", "delta", "done"]
+    assert events[1]["delta"] == "Warm "
+    assert events[2]["delta"] == "memory."
+    assert events[3]["reply"]["text"] == "Warm memory."

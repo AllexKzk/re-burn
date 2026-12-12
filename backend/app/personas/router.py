@@ -98,6 +98,16 @@ async def stream_persona_chat(
         yield _format_sse({"type": "status", "status": "thinking"})
         facts: list[RetrievedFact] = []
         try:
+            if isinstance(chat_port, OpenAICompatiblePersonaChatAdapter):
+                async for event in chat_port.stream_reply(
+                    _DEFAULT_PROFILE,
+                    facts,
+                    query.user_message,
+                    persona_id=query.persona_id,
+                ):
+                    yield _format_sse(event)
+                return
+
             reply = await chat_port.generate_reply(_DEFAULT_PROFILE, facts, query.user_message)
         except (LLMClientError, PersonaStructuredOutputError, ValidationError, ValueError, RuntimeError, OSError) as exc:
             yield _format_sse({"type": "error", "detail": _sanitize_error_detail(exc)})
@@ -117,4 +127,8 @@ async def stream_persona_chat(
             }
         )
 
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

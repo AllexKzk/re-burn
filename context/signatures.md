@@ -5,62 +5,67 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`backend/app/adapters/llm/client.py`](../backend/app/adapters/llm/client.py)
 
 ### Classes
-- **`class LLMClientError`** (L18)
+- **`class LLMClientError`** (L19)
   *Base exception for OpenAI-compatible LLM transport errors.*
-- **`class LLMNonRetryableError`** (L26)
+- **`class LLMNonRetryableError`** (L27)
   *Raised immediately for client/auth errors (400, 401, 403) without retrying.*
-- **`class LLMTransientError`** (L30)
+- **`class LLMTransientError`** (L31)
   *Raised when transient errors (429, 5xx, network/timeout) exhaust retries.*
-- **`class LLMEmptyResponseError`** (L34)
+- **`class LLMEmptyResponseError`** (L35)
   *Raised when the LLM returns None, empty, or malformed message content.*
-- **`class LLMToolCall`** (L38)
+- **`class LLMToolCall`** (L39)
   *Normalized tool call returned by an OpenAI-compatible chat completion.*
-- **`class LLMCompletionResult`** (L48)
+- **`class LLMCompletionResult`** (L49)
   *Normalized result and token/latency telemetry from a chat completion call.*
-- **`class OpenAICompatibleLLMClient`** (L61)
+- **`class OpenAICompatibleLLMClient`** (L62)
   *Async OpenAI-compatible HTTP client with timeouts, bounded retries, and safe telemetry.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_parse_tool_calls` | `_parse_tool_calls(raw_tool_calls: Any) -> list[LLMToolCall]` | L218 | 1 |
-| `_extract_message` | `_extract_message(data: dict[str, Any]) -> tuple[str, list[LLMToolCall]]` | L237 | 1 |
-| `LLMClientError.__init__` | `__init__(self, message: str) -> None` | L21 | 0 |
-| `OpenAICompatibleLLMClient.__init__` | `__init__(self) -> None` | L64 | 1 |
-| `OpenAICompatibleLLMClient._build_headers` | `_build_headers(self) -> dict[str, str]` | L101 | 1 |
-| `OpenAICompatibleLLMClient._safe_error_message` | `_safe_error_message(self, text: str) -> str` | L109 | 1 |
-| `OpenAICompatibleLLMClient._build_payload` | `_build_payload(self, messages: Sequence[Mapping[str, Any]]) -> dict[str, Any]` | L112 | 1 |
-| `OpenAICompatibleLLMClient._build_result` | `_build_result(self, data: dict[str, Any], started_at: float) -> LLMCompletionResult` | L138 | 1 |
-| `OpenAICompatibleLLMClient.chat_completion` | `chat_completion(self, messages: Sequence[Mapping[str, Any]]) -> LLMCompletionResult` | L162 | 10 |
+| `_parse_stream_line` | `_parse_stream_line(line: str) -> dict[str, Any] \| None` | L306 | 1 |
+| `_extract_stream_delta` | `_extract_stream_delta(chunk: dict[str, Any]) -> str` | L322 | 1 |
+| `_parse_tool_calls` | `_parse_tool_calls(raw_tool_calls: Any) -> list[LLMToolCall]` | L333 | 1 |
+| `_extract_message` | `_extract_message(data: dict[str, Any]) -> tuple[str, list[LLMToolCall]]` | L352 | 1 |
+| `LLMClientError.__init__` | `__init__(self, message: str) -> None` | L22 | 0 |
+| `OpenAICompatibleLLMClient.__init__` | `__init__(self) -> None` | L65 | 1 |
+| `OpenAICompatibleLLMClient._build_headers` | `_build_headers(self) -> dict[str, str]` | L102 | 2 |
+| `OpenAICompatibleLLMClient._safe_error_message` | `_safe_error_message(self, text: str) -> str` | L110 | 2 |
+| `OpenAICompatibleLLMClient._build_payload` | `_build_payload(self, messages: Sequence[Mapping[str, Any]]) -> dict[str, Any]` | L113 | 2 |
+| `OpenAICompatibleLLMClient._build_result` | `_build_result(self, data: dict[str, Any], started_at: float) -> LLMCompletionResult` | L139 | 1 |
+| `OpenAICompatibleLLMClient.chat_completion` | `chat_completion(self, messages: Sequence[Mapping[str, Any]]) -> LLMCompletionResult` | L163 | 10 |
+| `OpenAICompatibleLLMClient._consume_stream` | `_consume_stream(self, response: httpx2.Response, started_at: float) -> AsyncIterator[str]` | L218 | 1 |
+| `OpenAICompatibleLLMClient.stream_chat_completion` | `stream_chat_completion(self, messages: Sequence[Mapping[str, Any]]) -> AsyncIterator[str]` | L254 | 3 |
 
 ### Types & Interfaces
-- `type_alias _TRANSIENT_STATUS_CODES` (L14)
-- `type_alias _NON_RETRYABLE_STATUS_CODES` (L15)
+- `type_alias _TRANSIENT_STATUS_CODES` (L15)
+- `type_alias _NON_RETRYABLE_STATUS_CODES` (L16)
 
 ## [`backend/app/adapters/llm/personas.py`](../backend/app/adapters/llm/personas.py)
 
 ### Classes
-- **`class OpenAICompatiblePersonaExtractorAdapter`** (L202)
+- **`class OpenAICompatiblePersonaExtractorAdapter`** (L203)
   *Implements PersonaExtractorPort for Telegram chat exports with constrained decoding.*
-- **`class OpenAICompatiblePersonaChatAdapter`** (L241)
+- **`class OpenAICompatiblePersonaChatAdapter`** (L242)
   *Implements PersonaChatPort with bounded tool calling, constrained decoding, and grounding.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_build_json_schema_response_format` | `_build_json_schema_response_format(schema_name: str, model_cls: type[BaseModel]) -> dict[str, Any]` | L34 | 2 |
-| `_build_persona_tools` | `_build_persona_tools() -> list[dict[str, Any]]` | L51 | 1 |
-| `_execute_tool_call` | `_execute_tool_call(dispatcher: PersonaToolDispatcher, persona_id: str, tool_call: LLMToolCall) -> tuple[str, bool]` | L73 | 1 |
-| `_run_tool_loop` | `_run_tool_loop() -> tuple[list[str], LLMCompletionResult \| None]` | L90 | 1 |
-| `_assistant_tool_call_message` | `_assistant_tool_call_message(result: LLMCompletionResult) -> dict[str, Any]` | L129 | 1 |
-| `_complete_structured` | `_complete_structured() -> TModel` | L145 | 2 |
-| `OpenAICompatiblePersonaExtractorAdapter.__init__` | `__init__(self, client: OpenAICompatibleLLMClient) -> None` | L205 | 1 |
-| `OpenAICompatiblePersonaExtractorAdapter.extract_profile` | `extract_profile(self, chunks: list[RedactedChunk]) -> PersonaProfile` | L214 | 2 |
-| `OpenAICompatiblePersonaChatAdapter.__init__` | `__init__(self, client: OpenAICompatibleLLMClient) -> None` | L244 | 1 |
-| `OpenAICompatiblePersonaChatAdapter.generate_reply` | `generate_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str) -> PersonaReply` | L259 | 11 |
+| `_build_json_schema_response_format` | `_build_json_schema_response_format(schema_name: str, model_cls: type[BaseModel]) -> dict[str, Any]` | L35 | 2 |
+| `_build_persona_tools` | `_build_persona_tools() -> list[dict[str, Any]]` | L52 | 1 |
+| `_execute_tool_call` | `_execute_tool_call(dispatcher: PersonaToolDispatcher, persona_id: str, tool_call: LLMToolCall) -> tuple[str, bool]` | L74 | 1 |
+| `_run_tool_loop` | `_run_tool_loop() -> tuple[list[str], LLMCompletionResult \| None]` | L91 | 2 |
+| `_assistant_tool_call_message` | `_assistant_tool_call_message(result: LLMCompletionResult) -> dict[str, Any]` | L130 | 1 |
+| `_complete_structured` | `_complete_structured() -> TModel` | L146 | 2 |
+| `OpenAICompatiblePersonaExtractorAdapter.__init__` | `__init__(self, client: OpenAICompatibleLLMClient) -> None` | L206 | 1 |
+| `OpenAICompatiblePersonaExtractorAdapter.extract_profile` | `extract_profile(self, chunks: list[RedactedChunk]) -> PersonaProfile` | L215 | 2 |
+| `OpenAICompatiblePersonaChatAdapter.__init__` | `__init__(self, client: OpenAICompatibleLLMClient) -> None` | L245 | 1 |
+| `OpenAICompatiblePersonaChatAdapter.generate_reply` | `generate_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str) -> PersonaReply` | L260 | 11 |
+| `OpenAICompatiblePersonaChatAdapter.stream_reply` | `stream_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str) -> AsyncIterator[dict[str, Any]]` | L311 | 2 |
 
 ### Types & Interfaces
-- `type_alias MAX_TOOL_ROUNDS` (L31)
+- `type_alias MAX_TOOL_ROUNDS` (L32)
 
 ## [`backend/app/cemetery/storage.py`](../backend/app/cemetery/storage.py)
 
@@ -111,7 +116,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L18 | 33 |
+| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L18 | 34 |
 
 ## [`backend/app/personas/application.py`](../backend/app/personas/application.py)
 
@@ -188,7 +193,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `scrub_pii` | `scrub_pii(text: str) -> str` | L110 | 5 |
 | `neutralize_untrusted_text` | `neutralize_untrusted_text(text: str) -> str` | L118 | 4 |
 | `redact_archive_messages` | `redact_archive_messages(archive: ArchiveIngestInput) -> list[RedactedChunk]` | L123 | 2 |
-| `build_isolated_prompt_context` | `build_isolated_prompt_context(query: PersonaChatQuery, facts: list[RetrievedFact]) -> IsolatedPromptContext` | L136 | 5 |
+| `build_isolated_prompt_context` | `build_isolated_prompt_context(query: PersonaChatQuery, facts: list[RetrievedFact]) -> IsolatedPromptContext` | L136 | 6 |
 | `_validate_safe_tool_text` | `_validate_safe_tool_text(value: str) -> str` | L161 | 0 |
 | `validate_allowed_tool_name` | `validate_allowed_tool_name(tool_name: str) -> str` | L207 | 2 |
 | `validate_tool_arguments` | `validate_tool_arguments(tool_name: str, raw_args: dict[str, Any]) -> PersonaToolArgs` | L214 | 2 |
@@ -461,6 +466,16 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_persona_chat_adapter_combines_tool_calling_with_structured_self_correction` | `test_persona_chat_adapter_combines_tool_calling_with_structured_self_correction() -> None` | L881 | 0 |
 | `test_persona_chat_adapter_rejects_negative_max_tool_rounds` | `test_persona_chat_adapter_rejects_negative_max_tool_rounds() -> None` | L960 | 0 |
 
+## [`backend/tests/test_llm_streaming.py`](../backend/tests/test_llm_streaming.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_sse_response` | `_sse_response() -> httpx2.Response` | L22 | 3 |
+| `test_stream_chat_completion_yields_deltas_and_retries_transient_error` | `test_stream_chat_completion_yields_deltas_and_retries_transient_error() -> None` | L35 | 0 |
+| `test_stream_chat_completion_fails_immediately_on_401_and_rejects_empty` | `test_stream_chat_completion_fails_immediately_on_401_and_rejects_empty() -> None` | L69 | 0 |
+| `test_persona_chat_adapter_stream_reply_runs_tools_then_streams_plain_text` | `test_persona_chat_adapter_stream_reply_runs_tools_then_streams_plain_text() -> None` | L102 | 0 |
+
 ## [`backend/tests/test_main.py`](../backend/tests/test_main.py)
 
 ### Functions & Methods
@@ -473,12 +488,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_parse_sse_events` | `_parse_sse_events(raw_body: str) -> list[dict[str, Any]]` | L15 | 3 |
+| `_parse_sse_events` | `_parse_sse_events(raw_body: str) -> list[dict[str, Any]]` | L15 | 4 |
 | `test_chat_stream_returns_sse_events_with_offline_fake_default` | `test_chat_stream_returns_sse_events_with_offline_fake_default(monkeypatch: Any) -> None` | L27 | 0 |
 | `test_chat_stream_rejects_invalid_input_with_422` | `test_chat_stream_rejects_invalid_input_with_422(monkeypatch: Any, persona_id: str, payload: dict[str, Any]) -> None` | L68 | 0 |
 | `test_chat_stream_uses_injected_persona_chat_port` | `test_chat_stream_uses_injected_persona_chat_port() -> None` | L82 | 0 |
 | `test_get_persona_chat_port_switches_by_llm_api_key` | `test_get_persona_chat_port_switches_by_llm_api_key(monkeypatch: Any) -> None` | L114 | 0 |
 | `test_chat_stream_emits_redacted_error_event_on_failure` | `test_chat_stream_emits_redacted_error_event_on_failure(monkeypatch: Any) -> None` | L123 | 0 |
+| `test_chat_stream_uses_live_stream_reply_for_openai_compatible_adapter` | `test_chat_stream_uses_live_stream_reply_for_openai_compatible_adapter() -> None` | L159 | 0 |
 
 ## [`backend/tests/test_persona_tools.py`](../backend/tests/test_persona_tools.py)
 
