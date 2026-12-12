@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.adapters.llm.client import LLMClientError, OpenAICompatibleLLMClient
 from app.adapters.llm.personas import OpenAICompatiblePersonaChatAdapter
-
+from app.core.config import load_settings
 from app.personas.application import (
     PersonaChatPort,
     PersonaProfile,

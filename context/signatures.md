@@ -100,8 +100,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `load_settings` | `load_settings() -> AppSettings` | L23 | 4 |
-| `redact_secrets` | `redact_secrets(text: str, secrets: Sequence[str \| SecretStr \| None]) -> str` | L40 | 3 |
+| `load_settings` | `load_settings() -> AppSettings` | L23 | 3 |
+| `redact_secrets` | `redact_secrets(text: str, secrets: Sequence[str \| SecretStr \| None]) -> str` | L40 | 2 |
 
 ### Types & Interfaces
 - `type_alias DEFAULT_LLM_BASE_URL` (L6)
@@ -191,7 +191,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `scrub_pii` | `scrub_pii(text: str) -> str` | L110 | 5 |
+| `scrub_pii` | `scrub_pii(text: str) -> str` | L110 | 4 |
 | `neutralize_untrusted_text` | `neutralize_untrusted_text(text: str) -> str` | L118 | 4 |
 | `redact_archive_messages` | `redact_archive_messages(archive: ArchiveIngestInput) -> list[RedactedChunk]` | L123 | 2 |
 | `build_isolated_prompt_context` | `build_isolated_prompt_context(query: PersonaChatQuery, facts: list[RetrievedFact]) -> IsolatedPromptContext` | L136 | 6 |
@@ -249,20 +249,20 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`backend/app/personas/router.py`](../backend/app/personas/router.py)
 
 ### Classes
-- **`class PersonaChatStreamRequest`** (L39)
+- **`class PersonaChatStreamRequest`** (L38)
   *Request body for streaming persona chat.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_persona_chat_port` | `get_persona_chat_port() -> PersonaChatPort` | L47 | 1 |
-| `_format_sse` | `_format_sse(payload: dict[str, Any]) -> str` | L65 | 1 |
-| `_chunk_text` | `_chunk_text(text: str, chunk_size: int) -> list[str]` | L70 | 1 |
-| `_sanitize_error_detail` | `_sanitize_error_detail(exc: Exception) -> str` | L75 | 1 |
-| `stream_persona_chat` | `stream_persona_chat(persona_id: str, body: PersonaChatStreamRequest, chat_port: Annotated[PersonaChatPort, Depends(get_persona_chat_port)]) -> StreamingResponse` | L83 | 0 |
+| `get_persona_chat_port` | `get_persona_chat_port() -> PersonaChatPort` | L46 | 1 |
+| `_format_sse` | `_format_sse(payload: dict[str, Any]) -> str` | L64 | 1 |
+| `_chunk_text` | `_chunk_text(text: str, chunk_size: int) -> list[str]` | L69 | 1 |
+| `_sanitize_error_detail` | `_sanitize_error_detail(exc: Exception) -> str` | L74 | 1 |
+| `stream_persona_chat` | `stream_persona_chat(persona_id: str, body: PersonaChatStreamRequest, chat_port: Annotated[PersonaChatPort, Depends(get_persona_chat_port)]) -> StreamingResponse` | L80 | 0 |
 
 ### Types & Interfaces
-- `type_alias _DEFAULT_PROFILE` (L32)
+- `type_alias _DEFAULT_PROFILE` (L31)
 
 ## [`backend/mutants/app/cemetery/valuation.py`](../backend/mutants/app/cemetery/valuation.py)
 

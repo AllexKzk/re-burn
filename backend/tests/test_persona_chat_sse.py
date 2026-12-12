@@ -153,7 +153,7 @@ def test_chat_stream_emits_redacted_error_event_on_failure(monkeypatch: Any) -> 
     assert events[0]["type"] == "status"
     assert events[-1]["type"] == "error"
     assert all(ev["type"] != "done" for ev in events)
-    assert "[REDACTED]" in events[-1]["detail"]
+    assert events[-1]["detail"] == "Chat streaming failed"
 
 
 def test_chat_stream_uses_live_stream_reply_for_openai_compatible_adapter() -> None:
