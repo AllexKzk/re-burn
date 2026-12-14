@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi",
+    "httpx2",
     "psycopg[binary]>=3.3,<4",
     "sqlalchemy>=2.0,<3",
     "uvicorn[standard]",
@@ -11,7 +12,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx2",
     "hypothesis",
     "import-linter>=2.17",
     "mutmut",
@@ -57,10 +57,12 @@ forbidden_modules = [
     "app.cemetery.storage",
     "app.*.infrastructure",
     "app.*.application",
+    "app.adapters",
     "fastapi",
     "sqlalchemy",
     "psycopg",
     "httpx",
+    "httpx2",
     "openai",
     "anthropic",
     "google",
@@ -78,9 +80,12 @@ source_modules = [
 forbidden_modules = [
     "app.cemetery.storage",
     "app.*.infrastructure",
+    "app.adapters",
     "fastapi",
     "sqlalchemy",
     "psycopg",
+    "httpx",
+    "httpx2",
     "openai",
     "anthropic",
     "google",

@@ -104,3 +104,12 @@ test('shows large finite prices as dollars and cents without exponential notatio
   await nextTick()
   expect(element.querySelectorAll('.detail-row')[1]?.textContent).toContain('$1000000000000000000000.00')
 })
+
+test('renders the persona chat drawer when a plot is selected', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ plots }) }))
+  const element = await mount()
+  expect(element.querySelector('[data-chat-form]')).toBeNull()
+  ;(element.querySelector('[data-plot]') as HTMLButtonElement).click()
+  await nextTick()
+  expect(element.querySelector('[data-chat-form]')).not.toBeNull()
+})

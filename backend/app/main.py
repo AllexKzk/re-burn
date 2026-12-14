@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -6,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.cemetery.storage import create_database, read_grid, update_grid
 from app.core.config import load_settings
+from app.personas.router import router as personas_router
 
 
 class PlotUpdate(BaseModel):
@@ -14,8 +17,19 @@ class PlotUpdate(BaseModel):
     price: float = Field(ge=1, strict=True, allow_inf_nan=False)
 
 
+def _configure_app_logging() -> None:
+    app_logger = logging.getLogger("app")
+    if not app_logger.handlers and not logging.getLogger().handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
+        app_logger.addHandler(handler)
+    app_logger.setLevel(logging.INFO)
+
+
 def create_app(database_url: str | None = None) -> FastAPI:
+    _configure_app_logging()
     app = FastAPI()
+    app.include_router(personas_router)
     resolved_db_url = database_url or load_settings().database_url.get_secret_value()
     engine = create_database(resolved_db_url)
 

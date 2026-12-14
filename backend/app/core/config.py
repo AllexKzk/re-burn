@@ -1,7 +1,11 @@
 import os
 from collections.abc import Sequence
 
-from pydantic import BaseModel, ConfigDict, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+DEFAULT_LLM_BASE_URL = "https://openrouter.ai/api/v1"
+DEFAULT_LLM_MODEL = "google/gemini-2.5-flash"
+DEFAULT_LLM_TIMEOUT_SECONDS = 30.0
 
 
 class AppSettings(BaseModel):
@@ -10,16 +14,26 @@ class AppSettings(BaseModel):
     model_config = ConfigDict(hide_input_in_errors=True, frozen=True)
 
     database_url: SecretStr = SecretStr("postgresql+psycopg://")
+    llm_base_url: str = DEFAULT_LLM_BASE_URL
     llm_api_key: SecretStr | None = None
+    llm_model: str = DEFAULT_LLM_MODEL
+    llm_timeout_seconds: float = Field(default=DEFAULT_LLM_TIMEOUT_SECONDS, gt=0.0)
 
 
 def load_settings() -> AppSettings:
     """Load application settings from environment variables."""
     database_url = os.getenv("DATABASE_URL") or "postgresql+psycopg://"
+    llm_base_url = (os.getenv("LLM_BASE_URL") or DEFAULT_LLM_BASE_URL).rstrip("/")
     llm_api_key = os.getenv("LLM_API_KEY") or None
+    llm_model = os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL
+    raw_timeout = os.getenv("LLM_TIMEOUT_SECONDS")
+    llm_timeout_seconds = float(raw_timeout) if raw_timeout else DEFAULT_LLM_TIMEOUT_SECONDS
     return AppSettings(
         database_url=SecretStr(database_url),
+        llm_base_url=llm_base_url,
         llm_api_key=SecretStr(llm_api_key) if llm_api_key is not None else None,
+        llm_model=llm_model,
+        llm_timeout_seconds=llm_timeout_seconds,
     )
 
 

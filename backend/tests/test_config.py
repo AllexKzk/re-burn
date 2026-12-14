@@ -41,11 +41,17 @@ def test_redact_secrets_replaces_raw_and_secret_str() -> None:
 
 def test_load_settings_reads_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db:5432/reburn")
+    monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434/v1/")
     monkeypatch.setenv("LLM_API_KEY", "sk-env-key-42")
+    monkeypatch.setenv("LLM_MODEL", "llama3.2")
+    monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "12.5")
 
     settings = load_settings()
 
     assert settings.database_url.get_secret_value() == "postgresql+psycopg://u:p@db:5432/reburn"
+    assert settings.llm_base_url == "http://localhost:11434/v1"
     assert settings.llm_api_key is not None
     assert settings.llm_api_key.get_secret_value() == "sk-env-key-42"
+    assert settings.llm_model == "llama3.2"
+    assert settings.llm_timeout_seconds == 12.5
     assert "sk-env-key-42" not in repr(settings)

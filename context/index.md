@@ -10,6 +10,7 @@ This directory provides structured technical documentation about the **RE:BURN**
 4. [Signatures & Symbol Index](./signatures.md) — Extracted function and method signatures (currently empty; auto-populated as source files are added).
 5. [Dependencies & Integrations](./dependencies.md) — Internal dependency graph, planned third-party libraries, and external services.
 6. [Engineering Conventions](./conventions.md) — Code style, privacy/AI/security invariants, error handling, and verification strategy.
+7. [Archive & Model Distillation Note](../docs/notes/distillation.md) — Pre-RAG archive distillation/noise filtering before `EmbeddingPort` / `pgvector` and post-Week 4 model distillation plan.
 
 ## Quick Facts
 - **Total Source Files**: 0 (pre-implementation specification stage)
