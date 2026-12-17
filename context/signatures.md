@@ -527,7 +527,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_build_markdown_report` | `_build_markdown_report() -> str` | L152 | 1 |
 | `run_hybrid_rag_demo` | `run_hybrid_rag_demo() -> DemoVerificationResult` | L199 | 2 |
 | `_parse_args` | `_parse_args(argv: Sequence[str] \| None) -> argparse.Namespace` | L294 | 1 |
-| `main` | `main(argv: Sequence[str] \| None) -> int` | L303 | 1 |
+| `main` | `main(argv: Sequence[str] \| None) -> int` | L308 | 1 |
 
 ### Types & Interfaces
 - `type_alias _DEFAULT_ARCHIVE_PATH` (L51)

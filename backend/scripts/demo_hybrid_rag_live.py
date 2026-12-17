@@ -297,6 +297,11 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--persona-id", type=str, default="mikhail-voronov")
     parser.add_argument("--embedding-dim", type=int, default=DEFAULT_EMBEDDING_DIM)
+    parser.add_argument(
+        "--embedding-model",
+        type=str,
+        default=os.getenv("EMBEDDING_MODEL") or "openai/text-embedding-3-small",
+    )
     return parser.parse_args(argv)
 
 
@@ -320,6 +325,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         embedder = OpenAICompatibleEmbeddingAdapter(
             base_url=settings.llm_base_url,
             api_key=settings.llm_api_key,
+            model=args.embedding_model,
             dimensions=args.embedding_dim,
             timeout_seconds=settings.llm_timeout_seconds,
         )
