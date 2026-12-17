@@ -5,6 +5,7 @@ from app.adapters.llm.client import (
     LLMNonRetryableError,
     LLMToolCall,
     LLMTransientError,
+    OpenAICompatibleEmbeddingAdapter,
     OpenAICompatibleLLMClient,
 )
 from app.adapters.llm.personas import (
@@ -19,6 +20,7 @@ __all__ = [
     "LLMNonRetryableError",
     "LLMToolCall",
     "LLMTransientError",
+    "OpenAICompatibleEmbeddingAdapter",
     "OpenAICompatibleLLMClient",
     "OpenAICompatiblePersonaChatAdapter",
     "OpenAICompatiblePersonaExtractorAdapter",
