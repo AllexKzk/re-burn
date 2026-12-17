@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.adapters.llm.personas import OpenAICompatiblePersonaChatAdapter
 from app.main import create_app
-from app.personas.application import PersonaProfile, PersonaReply
+from app.personas.application import Citation, PersonaProfile, PersonaReply
 from app.personas.domain import MAX_CHAT_QUERY_CHARS, RetrievedFact
 from app.personas.infrastructure import FakePersonaChatAdapter
 from app.personas.router import get_persona_chat_port
@@ -49,6 +49,8 @@ def test_chat_stream_returns_sse_events_with_offline_fake_default(monkeypatch: A
     assert "Tell me about your favorite memory" in done_event["reply"]["text"]
     assert isinstance(done_event["reply"]["cited_fact_ids"], list)
     assert isinstance(done_event["reply"]["tool_calls_made"], list)
+    assert done_event["reply"]["citations"] == []
+    assert done_event["reply"]["insufficient_evidence"] is True
 
 
 @pytest.mark.parametrize(
@@ -89,7 +91,8 @@ def test_chat_stream_uses_injected_persona_chat_port() -> None:
         ) -> PersonaReply:
             return PersonaReply(
                 text=f"Injected reply for: {user_message}",
-                cited_fact_ids=["fact-42"],
+                citations=[Citation(chunk_id="fact-42", quote="Remembered the lake.")],
+                insufficient_evidence=False,
                 tool_calls_made=["search_persona_memory"],
             )
 
@@ -107,6 +110,10 @@ def test_chat_stream_uses_injected_persona_chat_port() -> None:
     done_event = next(ev for ev in events if ev["type"] == "done")
     assert done_event["reply"]["text"] == "Injected reply for: Remember the lake?"
     assert done_event["reply"]["cited_fact_ids"] == ["fact-42"]
+    assert done_event["reply"]["citations"] == [
+        {"chunk_id": "fact-42", "quote": "Remembered the lake."}
+    ]
+    assert done_event["reply"]["insufficient_evidence"] is False
     assert done_event["reply"]["tool_calls_made"] == ["search_persona_memory"]
     assert any(ev["type"] == "tool_call" and ev["tool"] == "search_persona_memory" for ev in events)
 

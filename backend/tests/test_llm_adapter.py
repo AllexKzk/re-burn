@@ -965,3 +965,20 @@ def test_persona_chat_adapter_rejects_negative_max_tool_rounds() -> None:
     )
     with pytest.raises(ValueError, match="max_tool_rounds"):
         OpenAICompatiblePersonaChatAdapter(client, max_tool_rounds=-1)
+
+
+def test_build_json_schema_response_format_normalizes_root_and_defs_strictly() -> None:
+    from app.adapters.llm.personas import _build_json_schema_response_format
+    from app.personas.application import PersonaReply
+
+    fmt = _build_json_schema_response_format("persona_reply", PersonaReply)
+    schema = fmt["json_schema"]["schema"]
+
+    assert fmt["type"] == "json_schema"
+    assert fmt["json_schema"]["strict"] is True
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(schema["properties"].keys())
+
+    citation_schema = schema["$defs"]["Citation"]
+    assert citation_schema["additionalProperties"] is False
+    assert set(citation_schema["required"]) == set(citation_schema["properties"].keys())

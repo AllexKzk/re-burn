@@ -164,6 +164,8 @@ def test_persona_chat_adapter_stream_reply_runs_tools_then_streams_plain_text() 
     assert events[2]["delta"] == "evening tea."
     assert events[3]["reply"] == {
         "text": "I loved evening tea.",
+        "citations": [],
+        "insufficient_evidence": False,
         "cited_fact_ids": [],
         "tool_calls_made": ["search_persona_memory"],
     }
