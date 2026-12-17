@@ -1,14 +1,24 @@
 import json
+from collections.abc import Sequence
 from typing import Annotated, Any, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.personas.domain import (
+    DEFAULT_CHUNK_MAX_CHARS,
+    DEFAULT_SESSION_GAP_SECONDS,
     MAX_TOOL_OUTPUT_CHARS,
+    ArchiveIngestInput,
+    FactId,
+    HybridSearchQuery,
+    IndexedFactDocument,
     RedactedChunk,
     RetrievedFact,
     SearchPersonaMemoryArgs,
+    VisibilityCircle,
+    chunk_redacted_messages,
     neutralize_untrusted_text,
+    redact_archive_messages,
     scrub_pii,
     truncate_tool_output,
     validate_tool_arguments,
@@ -49,14 +59,41 @@ class PersonaProfile(BaseModel):
         return values
 
 
+class Citation(BaseModel):
+    """Exact source chunk reference and verbatim quote supporting a persona reply."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    chunk_id: FactId
+    quote: str = Field(min_length=1, max_length=500)
+
+    @field_validator("quote")
+    @classmethod
+    def _quote_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("citation quote must not be blank")
+        return value
+
+
 class PersonaReply(BaseModel):
     """Strict grounded persona reply returned by a chat adapter."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     text: str = Field(min_length=1, max_length=MAX_REPLY_CHARS)
+    citations: list[Citation] = Field(default_factory=list, max_length=10)
+    insufficient_evidence: bool = False
     cited_fact_ids: list[str] = Field(default_factory=list, max_length=10)
     tool_calls_made: list[str] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_answer_alias(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "answer" in data and "text" not in data:
+            normalized = dict(data)
+            normalized["text"] = normalized.pop("answer")
+            return normalized
+        return data
 
     @field_validator("text")
     @classmethod
@@ -65,17 +102,43 @@ class PersonaReply(BaseModel):
             raise ValueError("reply text must not be blank")
         return value
 
+    @model_validator(mode="after")
+    def _sync_cited_fact_ids(self) -> "PersonaReply":
+        if self.citations and not self.cited_fact_ids:
+            derived: list[str] = []
+            for citation in self.citations:
+                if citation.chunk_id not in derived:
+                    derived.append(citation.chunk_id)
+            object.__setattr__(self, "cited_fact_ids", derived)
+        return self
+
+    @property
+    def answer(self) -> str:
+        """Backward/Step-4 alias for reply text."""
+        return self.text
+
 
 def validate_persona_reply_grounding(
     reply: PersonaReply,
     facts: list[RetrievedFact],
 ) -> PersonaReply:
-    """Enforce grounding business invariant: cited_fact_ids must reference provided facts."""
+    """Enforce grounding and abstention invariants across citations and cited_fact_ids."""
     allowed_ids = {fact.fact_id for fact in facts}
-    unknown_ids = sorted(set(reply.cited_fact_ids) - allowed_ids)
+    all_cited_ids = {c.chunk_id for c in reply.citations} | set(reply.cited_fact_ids)
+    unknown_ids = sorted(all_cited_ids - allowed_ids)
     if unknown_ids:
         raise ValueError(f"Reply cited unknown fact_ids: {', '.join(unknown_ids)}")
-    if facts and not reply.cited_fact_ids:
+
+    has_any_citation = bool(reply.citations or reply.cited_fact_ids)
+    if reply.insufficient_evidence:
+        if has_any_citation:
+            raise ValueError("Reply must not cite facts when insufficient_evidence=True")
+        return reply
+
+    if not facts:
+        raise ValueError("Reply must set insufficient_evidence=True when no facts are provided")
+
+    if not has_any_citation:
         raise ValueError("Reply must cite at least one provided fact_id when facts are present")
     return reply
 
@@ -87,9 +150,130 @@ class PersonaExtractorPort(Protocol):
 
 
 class EmbeddingPort(Protocol):
-    """Generates vector embeddings for redacted text chunks and queries."""
+    """Generates vector embeddings for redacted text chunks and queries.
+
+    Invariants:
+    - Callers must scrub PII before passing texts here (no raw chat logs).
+    - Returned vectors preserve the 1:1 order and length of `texts`,
+      with identical dimensionality matching the configured vector index.
+    """
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class RetrieverPort(Protocol):
+    """Indexes and retrieves persona-scoped biographical facts via Hybrid RAG.
+
+    Combines dense vector similarity (semantic match) with full-text search
+    (exact keyword/name match) and merges them via Reciprocal Rank Fusion (RRF).
+    Every operation must strictly isolate data by `persona_id`.
+    """
+
+    async def get_indexed_hashes(
+        self,
+        persona_id: str,
+        visibility: VisibilityCircle | None = None,
+    ) -> dict[str, str]:
+        """Return `{fact_id: content_hash}` currently stored for `persona_id`."""
+        ...
+
+    async def index_facts(self, facts: list[IndexedFactDocument]) -> None:
+        """Persist or update PII-scrubbed facts and their embeddings."""
+        ...
+
+    async def delete_stale_facts(
+        self,
+        persona_id: str,
+        active_fact_ids: Sequence[str],
+        visibility: VisibilityCircle | None = None,
+    ) -> int:
+        """Remove facts for `persona_id` not present in `active_fact_ids`."""
+        ...
+
+    async def search_hybrid(
+        self,
+        query: HybridSearchQuery,
+        query_embedding: Sequence[float],
+    ) -> list[RetrievedFact]:
+        """Run hybrid (vector + full-text) search for a single persona."""
+        ...
+
+
+class ArchiveIndexingReport(BaseModel):
+    """Summary of an idempotent archive indexing run."""
+
+    model_config = ConfigDict(frozen=True)
+
+    total_chunks: int
+    indexed_chunks: int
+    skipped_unchanged: int
+    deleted_stale: int
+
+
+class PersonaArchiveIndexer:
+    """Idempotent ingestion pipeline: PII scrub -> Q&A chunking -> embed diff -> upsert -> prune."""
+
+    def __init__(
+        self,
+        embedder: EmbeddingPort,
+        retriever: RetrieverPort,
+        *,
+        session_gap_seconds: int = DEFAULT_SESSION_GAP_SECONDS,
+        max_chunk_chars: int = DEFAULT_CHUNK_MAX_CHARS,
+    ) -> None:
+        self._embedder = embedder
+        self._retriever = retriever
+        self._session_gap_seconds = session_gap_seconds
+        self._max_chunk_chars = max_chunk_chars
+
+    async def index_archive(self, archive: ArchiveIngestInput) -> ArchiveIndexingReport:
+        """Scrub, chunk, embed only changed chunks, upsert, and prune stale facts."""
+        redacted = redact_archive_messages(archive)
+        chunks = chunk_redacted_messages(
+            redacted,
+            session_gap_seconds=self._session_gap_seconds,
+            max_chunk_chars=self._max_chunk_chars,
+        )
+        existing_hashes = await self._retriever.get_indexed_hashes(
+            archive.persona_id,
+            visibility=archive.visibility,
+        )
+        changed = [
+            chunk
+            for chunk in chunks
+            if existing_hashes.get(chunk.fact_id) != chunk.content_hash
+        ]
+        if changed:
+            embeddings = await self._embedder.embed_texts([chunk.content for chunk in changed])
+            if len(embeddings) != len(changed):
+                raise ValueError(
+                    f"Embedding count mismatch: expected {len(changed)}, got {len(embeddings)}"
+                )
+            docs = [
+                IndexedFactDocument(
+                    fact_id=chunk.fact_id,
+                    persona_id=chunk.persona_id,
+                    content=chunk.content,
+                    embedding=tuple(vector),
+                    content_hash=chunk.content_hash,
+                    visibility=archive.visibility,
+                )
+                for chunk, vector in zip(changed, embeddings, strict=True)
+            ]
+            await self._retriever.index_facts(docs)
+
+        active_ids = [chunk.fact_id for chunk in chunks]
+        deleted_stale = await self._retriever.delete_stale_facts(
+            archive.persona_id,
+            active_ids,
+            visibility=archive.visibility,
+        )
+        return ArchiveIndexingReport(
+            total_chunks=len(chunks),
+            indexed_chunks=len(changed),
+            skipped_unchanged=len(chunks) - len(changed),
+            deleted_stale=deleted_stale,
+        )
 
 
 class PersonaChatPort(Protocol):
@@ -168,17 +352,29 @@ class PersonaToolDispatcher:
         raw_args: dict[str, Any],
     ) -> str:
         """Enforce allowlist, strict schema, persona_id isolation, and output truncation."""
+        output, _ = await self.dispatch_with_facts(persona_id, tool_name, raw_args)
+        return output
+
+    async def dispatch_with_facts(
+        self,
+        persona_id: str,
+        tool_name: str,
+        raw_args: dict[str, Any],
+    ) -> tuple[str, list[RetrievedFact]]:
+        """Dispatch a tool call and also return any retrieved facts for citation grounding."""
         if not persona_id.strip():
             raise ValueError("persona_id must not be blank")
 
         args = validate_tool_arguments(tool_name, raw_args)
+        fetched_facts: list[RetrievedFact] = []
         if isinstance(args, SearchPersonaMemoryArgs):
             facts = await self._memory_port.search_persona_memory(
                 persona_id=persona_id,
                 query=args.query,
                 limit=args.limit,
             )
-            payload = self._serialize_facts(persona_id, facts[: args.limit])
+            fetched_facts = list(facts[: args.limit])
+            payload = self._serialize_facts(persona_id, fetched_facts)
         else:
             reactions = await self._reactions_port.search_persona_reactions(
                 persona_id=persona_id,
@@ -187,7 +383,7 @@ class PersonaToolDispatcher:
             )
             payload = self._serialize_reactions(persona_id, reactions[: args.limit])
 
-        return truncate_tool_output(payload, max_chars=self._max_output_chars)
+        return truncate_tool_output(payload, max_chars=self._max_output_chars), fetched_facts
 
     @staticmethod
     def _serialize_facts(persona_id: str, facts: list[RetrievedFact]) -> str:
