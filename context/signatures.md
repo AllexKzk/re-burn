@@ -40,7 +40,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_BaseOpenAICompatibleClient._post_json_with_retries` | `_post_json_with_retries(self, path: str, payload: dict[str, Any]) -> dict[str, Any]` | L109 | 2 |
 | `OpenAICompatibleLLMClient.__init__` | `__init__(self) -> None` | L160 | 2 |
 | `OpenAICompatibleLLMClient._build_payload` | `_build_payload(self, messages: Sequence[Mapping[str, Any]]) -> dict[str, Any]` | L189 | 2 |
-| `OpenAICompatibleLLMClient._build_result` | `_build_result(self, data: dict[str, Any], started_at: float) -> LLMCompletionResult` | L215 | 1 |
+| `OpenAICompatibleLLMClient._build_result` | `_build_result(self, data: dict[str, Any], started_at: float) -> LLMCompletionResult` | L215 | 2 |
 | `OpenAICompatibleLLMClient.chat_completion` | `chat_completion(self, messages: Sequence[Mapping[str, Any]]) -> LLMCompletionResult` | L239 | 10 |
 | `OpenAICompatibleLLMClient._consume_stream` | `_consume_stream(self, response: httpx2.Response, started_at: float) -> AsyncIterator[str]` | L264 | 1 |
 | `OpenAICompatibleLLMClient.stream_chat_completion` | `stream_chat_completion(self, messages: Sequence[Mapping[str, Any]]) -> AsyncIterator[str]` | L300 | 3 |
@@ -78,16 +78,56 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Types & Interfaces
 - `type_alias MAX_TOOL_ROUNDS` (L32)
 
+## [`backend/app/adapters/mcp/executor.py`](../backend/app/adapters/mcp/executor.py)
+
+### Classes
+- **`class MCPToolExecutorAdapter`** (L52)
+  *ToolExecutorPort adapter backed by an in-process RE:BURN MCPServer.*
+- **`class StreamableHttpMcpToolExecutorAdapter`** (L72)
+  *ToolExecutorPort adapter connecting to an MCP server over Streamable HTTP.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_mcp_tool_to_spec` | `_mcp_tool_to_spec(tool: MCPTool) -> ToolSpec` | L13 | 2 |
+| `_call_tool_result_to_tool_result` | `_call_tool_result_to_tool_result(tool_name: str, result: object) -> ToolResult` | L31 | 2 |
+| `MCPToolExecutorAdapter.__init__` | `__init__(self, server: MCPServer) -> None` | L55 | 3 |
+| `MCPToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L58 | 5 |
+| `MCPToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L63 | 13 |
+| `StreamableHttpMcpToolExecutorAdapter.__init__` | `__init__(self, url: str) -> None` | L75 | 3 |
+| `StreamableHttpMcpToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L84 | 5 |
+| `StreamableHttpMcpToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L97 | 13 |
+
+## [`backend/app/adapters/mcp/server.py`](../backend/app/adapters/mcp/server.py)
+
+### Classes
+- **`class EstimatePlotValuationInput`** (L39)
+  *Strict Pydantic contract for estimate_plot_valuation tool arguments.*
+- **`class UpdatePlotPriceInput`** (L49)
+  *Strict Pydantic contract for update_plot_price tool arguments.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_validate_persona_id_or_hint` | `_validate_persona_id_or_hint(persona_id: str) -> str \| None` | L70 | 1 |
+| `_validate_plot_coords_or_hint` | `_validate_plot_coords_or_hint(x: int, y: int) -> str \| None` | L83 | 1 |
+| `_default_cemetery_engine` | `_default_cemetery_engine() -> Engine` | L94 | 1 |
+| `create_reburn_mcp_server` | `create_reburn_mcp_server() -> MCPServer` | L98 | 9 |
+
+### Types & Interfaces
+- `type_alias _PERSONA_ID_ADAPTER` (L30)
+- `type_alias _MCP_LOGGER` (L31)
+
 ## [`backend/app/cemetery/storage.py`](../backend/app/cemetery/storage.py)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `create_database` | `create_database(url: str) -> Engine` | L35 | 1 |
-| `initialize` | `initialize(connection: Connection) -> None` | L39 | 2 |
+| `create_database` | `create_database(url: str) -> Engine` | L35 | 9 |
+| `initialize` | `initialize(connection: Connection) -> None` | L39 | 4 |
 | `grid_rows` | `grid_rows(connection: Connection) -> list[dict[str, int \| float]]` | L63 | 2 |
-| `read_grid` | `read_grid(engine: Engine) -> list[dict[str, int \| float]]` | L70 | 1 |
-| `update_grid` | `update_grid(engine: Engine, x: int, y: int, price: float) -> list[dict[str, int \| float]]` | L76 | 1 |
+| `read_grid` | `read_grid(engine: Engine) -> list[dict[str, int \| float]]` | L70 | 3 |
+| `update_grid` | `update_grid(engine: Engine, x: int, y: int, price: float) -> list[dict[str, int \| float]]` | L76 | 2 |
 | `recalculate` | `recalculate(connection: Connection) -> None` | L88 | 2 |
 
 ## [`backend/app/cemetery/valuation.py`](../backend/app/cemetery/valuation.py)
@@ -100,7 +140,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `value_plot` | `value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L25 | 29 |
+| `value_plot` | `value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L25 | 30 |
 
 ## [`backend/app/core/config.py`](../backend/app/core/config.py)
 
@@ -111,7 +151,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `load_settings` | `load_settings() -> AppSettings` | L23 | 4 |
+| `load_settings` | `load_settings() -> AppSettings` | L23 | 5 |
 | `redact_secrets` | `redact_secrets(text: str, secrets: Sequence[str \| SecretStr \| None]) -> str` | L40 | 3 |
 
 ### Types & Interfaces
@@ -122,165 +162,202 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`backend/app/main.py`](../backend/app/main.py)
 
 ### Classes
-- **`class PlotUpdate`** (L14)
+- **`class PlotUpdate`** (L17)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_configure_app_logging` | `_configure_app_logging() -> None` | L20 | 1 |
-| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L29 | 34 |
+| `_configure_app_logging` | `_configure_app_logging() -> None` | L23 | 1 |
+| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L32 | 35 |
 
 ## [`backend/app/personas/application.py`](../backend/app/personas/application.py)
 
 ### Classes
-- **`class PersonaStructuredOutputError`** (L34)
+- **`class PersonaStructuredOutputError`** (L44)
   *Raised when LLM output fails structured schema or domain validation after retries.*
-- **`class PersonaProfile`** (L38)
+- **`class PersonaProfile`** (L48)
   *Strict structured persona style and boundaries extracted from Telegram chat archives.*
-- **`class Citation`** (L62)
+- **`class Citation`** (L72)
   *Exact source chunk reference and verbatim quote supporting a persona reply.*
-- **`class PersonaReply`** (L78)
+- **`class PersonaReply`** (L88)
   *Strict grounded persona reply returned by a chat adapter.*
-- **`class PersonaExtractorPort`** (L146)
+- **`class PersonaExtractorPort`** (L156)
   *Extracts structured persona style and boundaries from PII-redacted chunks.*
-- **`class EmbeddingPort`** (L152)
+- **`class EmbeddingPort`** (L162)
   *Generates vector embeddings for redacted text chunks and queries.*
-- **`class RetrieverPort`** (L164)
+- **`class RetrieverPort`** (L174)
   *Indexes and retrieves persona-scoped biographical facts via Hybrid RAG.*
-- **`class ArchiveIndexingReport`** (L202)
+- **`class ArchiveIndexingReport`** (L212)
   *Summary of an idempotent archive indexing run.*
-- **`class PersonaArchiveIndexer`** (L213)
+- **`class PersonaArchiveIndexer`** (L223)
   *Idempotent ingestion pipeline: PII scrub -> Q&A chunking -> embed diff -> upsert -> prune.*
-- **`class PersonaChatPort`** (L279)
+- **`class PersonaChatPort`** (L289)
   *Generates a grounded persona reply given profile, retrieved facts, and query.*
-- **`class JudgeEvaluatorPort`** (L290)
+- **`class JudgeEvaluatorPort`** (L300)
   *Evaluates persona grounding and boundary adherence for Week 4 evals.*
-- **`class PersonaReaction`** (L302)
+- **`class PersonaReaction`** (L312)
   *Emotional reaction or behavioral example scoped to a single persona.*
-- **`class PersonaMemoryPort`** (L313)
+- **`class PersonaMemoryPort`** (L323)
   *Searches biographical facts strictly scoped to a single persona.*
-- **`class PersonaReactionsPort`** (L324)
+- **`class PersonaReactionsPort`** (L334)
   *Searches emotional reactions and behavioral examples scoped to a single persona.*
-- **`class PersonaToolDispatcher`** (L335)
+- **`class PersonaToolDispatcher`** (L345)
   *Validates, dispatches, scopes, and truncates read-only persona tool calls.*
+- **`class LLMResponse`** (L429)
+  *Normalized single-step completion returned by an LLMPort.*
+- **`class LLMPort`** (L439)
+  *Abstract LLM completion port consumed by AgentRunner.*
+- **`class ToolExecutorPort`** (L449)
+  *Abstract tool discovery and execution port consumed by AgentRunner.*
+- **`class AgentRunner`** (L462)
+  *ReAct multi-step agent loop with max_steps, token_budget, doom-loop, and HITL gates.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `validate_persona_reply_grounding` | `validate_persona_reply_grounding(reply: PersonaReply, facts: list[RetrievedFact]) -> PersonaReply` | L121 | 4 |
-| `PersonaProfile._tone_not_blank` | `_tone_not_blank(cls, value: str) -> str` | L49 | 0 |
-| `PersonaProfile._items_not_blank` | `_items_not_blank(cls, values: list[str]) -> list[str]` | L56 | 0 |
-| `Citation._quote_not_blank` | `_quote_not_blank(cls, value: str) -> str` | L72 | 0 |
-| `PersonaReply._accept_answer_alias` | `_accept_answer_alias(cls, data: Any) -> Any` | L91 | 0 |
-| `PersonaReply._text_not_blank` | `_text_not_blank(cls, value: str) -> str` | L100 | 0 |
-| `PersonaReply._sync_cited_fact_ids` | `_sync_cited_fact_ids(self) -> 'PersonaReply'` | L106 | 0 |
-| `PersonaReply.answer` | `answer(self) -> str` | L116 | 0 |
-| `PersonaExtractorPort.extract_profile` | `extract_profile(self, chunks: list[RedactedChunk]) -> PersonaProfile` | L149 | 2 |
-| `EmbeddingPort.embed_texts` | `embed_texts(self, texts: list[str]) -> list[list[float]]` | L161 | 7 |
-| `RetrieverPort.get_indexed_hashes` | `get_indexed_hashes(self, persona_id: str, visibility: VisibilityCircle \| None) -> dict[str, str]` | L172 | 5 |
-| `RetrieverPort.index_facts` | `index_facts(self, facts: list[IndexedFactDocument]) -> None` | L180 | 7 |
-| `RetrieverPort.delete_stale_facts` | `delete_stale_facts(self, persona_id: str, active_fact_ids: Sequence[str], visibility: VisibilityCircle \| None) -> int` | L184 | 2 |
-| `RetrieverPort.search_hybrid` | `search_hybrid(self, query: HybridSearchQuery, query_embedding: Sequence[float]) -> list[RetrievedFact]` | L193 | 6 |
-| `PersonaArchiveIndexer.__init__` | `__init__(self, embedder: EmbeddingPort, retriever: RetrieverPort) -> None` | L216 | 3 |
-| `PersonaArchiveIndexer.index_archive` | `index_archive(self, archive: ArchiveIngestInput) -> ArchiveIndexingReport` | L229 | 4 |
-| `PersonaChatPort.generate_reply` | `generate_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str) -> PersonaReply` | L282 | 15 |
-| `JudgeEvaluatorPort.evaluate_reply` | `evaluate_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str, reply: PersonaReply) -> float` | L293 | 2 |
-| `PersonaMemoryPort.search_persona_memory` | `search_persona_memory(self, persona_id: str, query: str, limit: int) -> list[RetrievedFact]` | L316 | 1 |
-| `PersonaReactionsPort.search_persona_reactions` | `search_persona_reactions(self, persona_id: str, situation: str, limit: int) -> list[PersonaReaction]` | L327 | 1 |
-| `PersonaToolDispatcher.__init__` | `__init__(self, memory_port: PersonaMemoryPort, reactions_port: PersonaReactionsPort, max_output_chars: int) -> None` | L338 | 3 |
-| `PersonaToolDispatcher.dispatch` | `dispatch(self, persona_id: str, tool_name: str, raw_args: dict[str, Any]) -> str` | L348 | 4 |
-| `PersonaToolDispatcher.dispatch_with_facts` | `dispatch_with_facts(self, persona_id: str, tool_name: str, raw_args: dict[str, Any]) -> tuple[str, list[RetrievedFact]]` | L358 | 2 |
-| `PersonaToolDispatcher._serialize_facts` | `_serialize_facts(persona_id: str, facts: list[RetrievedFact]) -> str` | L389 | 1 |
-| `PersonaToolDispatcher._serialize_reactions` | `_serialize_reactions(persona_id: str, reactions: list[PersonaReaction]) -> str` | L404 | 1 |
+| `validate_persona_reply_grounding` | `validate_persona_reply_grounding(reply: PersonaReply, facts: list[RetrievedFact]) -> PersonaReply` | L131 | 4 |
+| `PersonaProfile._tone_not_blank` | `_tone_not_blank(cls, value: str) -> str` | L59 | 0 |
+| `PersonaProfile._items_not_blank` | `_items_not_blank(cls, values: list[str]) -> list[str]` | L66 | 0 |
+| `Citation._quote_not_blank` | `_quote_not_blank(cls, value: str) -> str` | L82 | 0 |
+| `PersonaReply._accept_answer_alias` | `_accept_answer_alias(cls, data: Any) -> Any` | L101 | 0 |
+| `PersonaReply._text_not_blank` | `_text_not_blank(cls, value: str) -> str` | L110 | 0 |
+| `PersonaReply._sync_cited_fact_ids` | `_sync_cited_fact_ids(self) -> 'PersonaReply'` | L116 | 0 |
+| `PersonaReply.answer` | `answer(self) -> str` | L126 | 0 |
+| `PersonaExtractorPort.extract_profile` | `extract_profile(self, chunks: list[RedactedChunk]) -> PersonaProfile` | L159 | 2 |
+| `EmbeddingPort.embed_texts` | `embed_texts(self, texts: list[str]) -> list[list[float]]` | L171 | 7 |
+| `RetrieverPort.get_indexed_hashes` | `get_indexed_hashes(self, persona_id: str, visibility: VisibilityCircle \| None) -> dict[str, str]` | L182 | 5 |
+| `RetrieverPort.index_facts` | `index_facts(self, facts: list[IndexedFactDocument]) -> None` | L190 | 7 |
+| `RetrieverPort.delete_stale_facts` | `delete_stale_facts(self, persona_id: str, active_fact_ids: Sequence[str], visibility: VisibilityCircle \| None) -> int` | L194 | 2 |
+| `RetrieverPort.search_hybrid` | `search_hybrid(self, query: HybridSearchQuery, query_embedding: Sequence[float]) -> list[RetrievedFact]` | L203 | 6 |
+| `PersonaArchiveIndexer.__init__` | `__init__(self, embedder: EmbeddingPort, retriever: RetrieverPort) -> None` | L226 | 3 |
+| `PersonaArchiveIndexer.index_archive` | `index_archive(self, archive: ArchiveIngestInput) -> ArchiveIndexingReport` | L239 | 4 |
+| `PersonaChatPort.generate_reply` | `generate_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str) -> PersonaReply` | L292 | 15 |
+| `JudgeEvaluatorPort.evaluate_reply` | `evaluate_reply(self, profile: PersonaProfile, facts: list[RetrievedFact], user_message: str, reply: PersonaReply) -> float` | L303 | 2 |
+| `PersonaMemoryPort.search_persona_memory` | `search_persona_memory(self, persona_id: str, query: str, limit: int) -> list[RetrievedFact]` | L326 | 1 |
+| `PersonaReactionsPort.search_persona_reactions` | `search_persona_reactions(self, persona_id: str, situation: str, limit: int) -> list[PersonaReaction]` | L337 | 1 |
+| `PersonaToolDispatcher.__init__` | `__init__(self, memory_port: PersonaMemoryPort, reactions_port: PersonaReactionsPort, max_output_chars: int) -> None` | L348 | 3 |
+| `PersonaToolDispatcher.dispatch` | `dispatch(self, persona_id: str, tool_name: str, raw_args: dict[str, Any]) -> str` | L358 | 5 |
+| `PersonaToolDispatcher.dispatch_with_facts` | `dispatch_with_facts(self, persona_id: str, tool_name: str, raw_args: dict[str, Any]) -> tuple[str, list[RetrievedFact]]` | L368 | 2 |
+| `PersonaToolDispatcher._serialize_facts` | `_serialize_facts(persona_id: str, facts: list[RetrievedFact]) -> str` | L399 | 1 |
+| `PersonaToolDispatcher._serialize_reactions` | `_serialize_reactions(persona_id: str, reactions: list[PersonaReaction]) -> str` | L414 | 1 |
+| `LLMPort.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L442 | 1 |
+| `ToolExecutorPort.list_tools` | `list_tools(self) -> list[ToolSpec]` | L452 | 6 |
+| `ToolExecutorPort.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L454 | 13 |
+| `AgentRunner.__init__` | `__init__(self, llm: LLMPort, tool_executor: ToolExecutorPort) -> None` | L465 | 3 |
+| `AgentRunner.run` | `run(self, goal: str) -> AgentResult` | L489 | 52 |
+| `AgentRunner._init_state` | `_init_state(self, goal: str, initial_state: AgentState \| None) -> tuple[list[AgentMessage], int, int, list[ToolCallRecord]]` | L616 | 1 |
+| `AgentRunner._is_doom_loop` | `_is_doom_loop(self, tool_history: Sequence[ToolCallRecord], next_call: ToolCallRequest) -> bool` | L634 | 1 |
+| `AgentRunner._execute_and_record` | `_execute_and_record(self) -> None` | L648 | 1 |
+| `AgentRunner._build_result` | `_build_result() -> AgentResult` | L686 | 2 |
 
 ### Types & Interfaces
-- `type_alias MAX_PROFILE_NOTES` (L27)
-- `type_alias MAX_PROFILE_BOUNDARIES` (L28)
-- `type_alias MAX_REPLY_CHARS` (L29)
+- `type_alias MAX_PROFILE_NOTES` (L37)
+- `type_alias MAX_PROFILE_BOUNDARIES` (L38)
+- `type_alias MAX_REPLY_CHARS` (L39)
+- `type_alias DEFAULT_AGENT_MAX_STEPS` (L457)
+- `type_alias DEFAULT_AGENT_MAX_TOKENS` (L458)
+- `type_alias DEFAULT_LOOP_THRESHOLD` (L459)
 
 ## [`backend/app/personas/domain.py`](../backend/app/personas/domain.py)
 
 ### Classes
-- **`class RawChatMessage`** (L87)
+- **`class RawChatMessage`** (L88)
   *Single untrusted chat message from an exported Telegram/WhatsApp archive.*
-- **`class ArchiveIngestInput`** (L98)
+- **`class ArchiveIngestInput`** (L99)
   *Bounded archive payload for the ingestion/parser pipeline (LLM10).*
-- **`class RedactedChunk`** (L108)
+- **`class RedactedChunk`** (L109)
   *PII-scrubbed chunk safe for embedding and LLM extraction (LLM02).*
-- **`class PersonaChatQuery`** (L121)
+- **`class PersonaChatQuery`** (L122)
   *Bounded user query for the Persona Clone Agent (LLM10).*
-- **`class RetrievedFact`** (L130)
+- **`class RetrievedFact`** (L131)
   *Biographical fact retrieved from Hybrid RAG, scoped to a single persona.*
-- **`class HybridSearchQuery`** (L142)
+- **`class HybridSearchQuery`** (L143)
   *Validated query contract for persona-scoped Hybrid RAG retrieval.*
-- **`class IndexedFactDocument`** (L168)
+- **`class IndexedFactDocument`** (L169)
   *PII-scrubbed biographical fact paired with its vector embedding for RAG indexing.*
-- **`class RankedFactCandidate`** (L188)
+- **`class RankedFactCandidate`** (L189)
   *Single-channel retrieval candidate (vector or full-text) with 1-based rank.*
-- **`class ChunkedArchiveFact`** (L246)
+- **`class ChunkedArchiveFact`** (L247)
   *Session- and Q&A-grouped archive chunk ready for embedding and idempotent indexing.*
-- **`class IsolatedPromptContext`** (L397)
+- **`class IsolatedPromptContext`** (L398)
   *Prompt payload with system instructions separated from neutralized untrusted data (LLM01).*
-- **`class _TelegramTextEntity`** (L435)
+- **`class _TelegramTextEntity`** (L436)
   *Rich-text entity fragment inside a Telegram Desktop message `text` array.*
-- **`class _TelegramMessageEntry`** (L443)
+- **`class _TelegramMessageEntry`** (L444)
   *Typed boundary model for a single `type == "message"` Telegram Desktop entry.*
-- **`class _TelegramExportRoot`** (L456)
+- **`class _TelegramExportRoot`** (L457)
   *Typed boundary model for the top-level Telegram Desktop `result.json` payload.*
-- **`class SearchPersonaMemoryArgs`** (L581)
+- **`class SearchPersonaMemoryArgs`** (L582)
   *Strict validated arguments for the read-only search_persona_memory tool.*
-- **`class SearchPersonaReactionsArgs`** (L590)
+- **`class SearchPersonaReactionsArgs`** (L591)
   *Strict validated arguments for the read-only search_persona_reactions tool.*
+- **`class ToolSpec`** (L643)
+  *Metadata, JSON Schema, and safety flags for an agent-callable tool.*
+- **`class ToolCallRequest`** (L655)
+  *Structured tool invocation requested by an LLM step.*
+- **`class ToolResult`** (L665)
+  *Normalized output returned by a ToolExecutorPort implementation.*
+- **`class ToolCallRecord`** (L676)
+  *Audit entry for a single tool invocation inside an agent run.*
+- **`class AgentMessage`** (L689)
+  *Single message in an agent ReAct conversation history.*
+- **`class PendingApproval`** (L701)
+  *Destructive tool call paused for human-in-the-loop (HITL) approval.*
+- **`class AgentState`** (L711)
+  *Snapshot of a ReAct agent execution state (usable for HITL resume).*
+- **`class AgentResult`** (L724)
+  *Final structured outcome of an AgentRunner execution.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_validate_persona_id` | `_validate_persona_id(value: str) -> str` | L52 | 0 |
-| `_require_non_blank` | `_require_non_blank(value: str) -> str` | L59 | 0 |
-| `_validate_rrf_bounds` | `_validate_rrf_bounds(limit: int, rrf_k: int) -> None` | L200 | 1 |
-| `fuse_hybrid_rankings` | `fuse_hybrid_rankings() -> list[RetrievedFact]` | L208 | 4 |
-| `_is_question_message` | `_is_question_message(text: str) -> bool` | L259 | 2 |
-| `_build_chunk_header` | `_build_chunk_header(messages: Sequence[RedactedChunk]) -> str` | L264 | 1 |
-| `_finalize_chunk` | `_finalize_chunk(messages: Sequence[RedactedChunk]) -> ChunkedArchiveFact` | L277 | 1 |
-| `_validate_chunk_batch` | `_validate_chunk_batch(chunks: Sequence[RedactedChunk]) -> None` | L298 | 1 |
-| `_exceeds_session_gap` | `_exceeds_session_gap(prev: RedactedChunk, curr: RedactedChunk, gap_seconds: int) -> bool` | L319 | 1 |
-| `_should_flush_chunk` | `_should_flush_chunk(current: Sequence[RedactedChunk], current_chars: int, has_non_question: bool, msg: RedactedChunk, msg_line_len: int) -> bool` | L326 | 1 |
-| `chunk_redacted_messages` | `chunk_redacted_messages(chunks: Sequence[RedactedChunk]) -> list[ChunkedArchiveFact]` | L346 | 3 |
-| `scrub_pii` | `scrub_pii(text: str) -> str` | L407 | 7 |
-| `neutralize_untrusted_text` | `neutralize_untrusted_text(text: str) -> str` | L415 | 6 |
-| `redact_archive_messages` | `redact_archive_messages(archive: ArchiveIngestInput) -> list[RedactedChunk]` | L420 | 5 |
-| `_load_telegram_root` | `_load_telegram_root(payload: Mapping[str, Any] \| str \| bytes) -> _TelegramExportRoot` | L462 | 1 |
-| `_flatten_telegram_text` | `_flatten_telegram_text(raw_text: str \| list[str \| _TelegramTextEntity]) -> str` | L469 | 1 |
-| `_parse_telegram_speaker` | `_parse_telegram_speaker(item: _TelegramMessageEntry, message_id: str) -> str` | L476 | 1 |
-| `_parse_telegram_timestamp` | `_parse_telegram_timestamp(raw_date: str \| None) -> datetime \| None` | L486 | 1 |
-| `_parse_telegram_message_entry` | `_parse_telegram_message_entry(entry: Mapping[str, Any]) -> RawChatMessage \| None` | L494 | 1 |
-| `parse_telegram_export` | `parse_telegram_export(payload: Mapping[str, Any] \| str \| bytes) -> ArchiveIngestInput` | L513 | 5 |
-| `build_isolated_prompt_context` | `build_isolated_prompt_context(query: PersonaChatQuery, facts: list[RetrievedFact]) -> IsolatedPromptContext` | L533 | 7 |
-| `_validate_safe_tool_text` | `_validate_safe_tool_text(value: str) -> str` | L561 | 0 |
-| `validate_allowed_tool_name` | `validate_allowed_tool_name(tool_name: str) -> str` | L607 | 2 |
-| `validate_tool_arguments` | `validate_tool_arguments(tool_name: str, raw_args: dict[str, Any]) -> PersonaToolArgs` | L614 | 2 |
-| `truncate_tool_output` | `truncate_tool_output(output: str, max_chars: int) -> str` | L621 | 2 |
-| `HybridSearchQuery._normalize_allowed_visibilities` | `_normalize_allowed_visibilities(cls, value: Any) -> Any` | L158 | 0 |
-| `IndexedFactDocument._finite_embedding` | `_finite_embedding(cls, value: tuple[float, ...]) -> tuple[float, ...]` | L182 | 0 |
+| `_validate_persona_id` | `_validate_persona_id(value: str) -> str` | L53 | 0 |
+| `_require_non_blank` | `_require_non_blank(value: str) -> str` | L60 | 0 |
+| `_validate_rrf_bounds` | `_validate_rrf_bounds(limit: int, rrf_k: int) -> None` | L201 | 1 |
+| `fuse_hybrid_rankings` | `fuse_hybrid_rankings() -> list[RetrievedFact]` | L209 | 4 |
+| `_is_question_message` | `_is_question_message(text: str) -> bool` | L260 | 2 |
+| `_build_chunk_header` | `_build_chunk_header(messages: Sequence[RedactedChunk]) -> str` | L265 | 1 |
+| `_finalize_chunk` | `_finalize_chunk(messages: Sequence[RedactedChunk]) -> ChunkedArchiveFact` | L278 | 1 |
+| `_validate_chunk_batch` | `_validate_chunk_batch(chunks: Sequence[RedactedChunk]) -> None` | L299 | 1 |
+| `_exceeds_session_gap` | `_exceeds_session_gap(prev: RedactedChunk, curr: RedactedChunk, gap_seconds: int) -> bool` | L320 | 1 |
+| `_should_flush_chunk` | `_should_flush_chunk(current: Sequence[RedactedChunk], current_chars: int, has_non_question: bool, msg: RedactedChunk, msg_line_len: int) -> bool` | L327 | 1 |
+| `chunk_redacted_messages` | `chunk_redacted_messages(chunks: Sequence[RedactedChunk]) -> list[ChunkedArchiveFact]` | L347 | 3 |
+| `scrub_pii` | `scrub_pii(text: str) -> str` | L408 | 8 |
+| `neutralize_untrusted_text` | `neutralize_untrusted_text(text: str) -> str` | L416 | 7 |
+| `redact_archive_messages` | `redact_archive_messages(archive: ArchiveIngestInput) -> list[RedactedChunk]` | L421 | 5 |
+| `_load_telegram_root` | `_load_telegram_root(payload: Mapping[str, Any] \| str \| bytes) -> _TelegramExportRoot` | L463 | 1 |
+| `_flatten_telegram_text` | `_flatten_telegram_text(raw_text: str \| list[str \| _TelegramTextEntity]) -> str` | L470 | 1 |
+| `_parse_telegram_speaker` | `_parse_telegram_speaker(item: _TelegramMessageEntry, message_id: str) -> str` | L477 | 1 |
+| `_parse_telegram_timestamp` | `_parse_telegram_timestamp(raw_date: str \| None) -> datetime \| None` | L487 | 1 |
+| `_parse_telegram_message_entry` | `_parse_telegram_message_entry(entry: Mapping[str, Any]) -> RawChatMessage \| None` | L495 | 1 |
+| `parse_telegram_export` | `parse_telegram_export(payload: Mapping[str, Any] \| str \| bytes) -> ArchiveIngestInput` | L514 | 5 |
+| `build_isolated_prompt_context` | `build_isolated_prompt_context(query: PersonaChatQuery, facts: list[RetrievedFact]) -> IsolatedPromptContext` | L534 | 7 |
+| `_validate_safe_tool_text` | `_validate_safe_tool_text(value: str) -> str` | L562 | 0 |
+| `validate_allowed_tool_name` | `validate_allowed_tool_name(tool_name: str) -> str` | L608 | 2 |
+| `validate_tool_arguments` | `validate_tool_arguments(tool_name: str, raw_args: dict[str, Any]) -> PersonaToolArgs` | L615 | 2 |
+| `truncate_tool_output` | `truncate_tool_output(output: str, max_chars: int) -> str` | L622 | 3 |
+| `canonical_tool_call_key` | `canonical_tool_call_key(tool_name: str, arguments: Mapping[str, Any]) -> str` | L739 | 1 |
+| `HybridSearchQuery._normalize_allowed_visibilities` | `_normalize_allowed_visibilities(cls, value: Any) -> Any` | L159 | 0 |
+| `IndexedFactDocument._finite_embedding` | `_finite_embedding(cls, value: tuple[float, ...]) -> tuple[float, ...]` | L183 | 0 |
 
 ### Types & Interfaces
-- `type_alias MAX_ARCHIVE_MESSAGES` (L10)
-- `type_alias MAX_TELEGRAM_RAW_MESSAGES` (L11)
-- `type_alias MAX_MESSAGE_CHARS` (L12)
-- `type_alias MAX_CHAT_QUERY_CHARS` (L13)
-- `type_alias MAX_RETRIEVED_FACTS` (L14)
-- `type_alias MAX_TOOL_QUERY_CHARS` (L15)
-- `type_alias MAX_TOOL_LIMIT` (L16)
-- `type_alias DEFAULT_TOOL_LIMIT` (L17)
-- `type_alias MAX_TOOL_OUTPUT_CHARS` (L18)
-- `type_alias TOOL_OUTPUT_TRUNCATION_MARKER` (L19)
-- `type_alias DEFAULT_RRF_K` (L20)
-- `type_alias MAX_RRF_K` (L21)
-- `type_alias DEFAULT_SESSION_GAP_SECONDS` (L22)
-- `type_alias DEFAULT_CHUNK_MAX_CHARS` (L23)
-- `type_alias _DELIMITER_TAG_RE` (L44)
-- `type_alias _SAFE_FACT_ID_RE` (L48)
-- `type_alias _SAFE_PERSONA_ID_RE` (L49)
+- `type_alias MAX_ARCHIVE_MESSAGES` (L11)
+- `type_alias MAX_TELEGRAM_RAW_MESSAGES` (L12)
+- `type_alias MAX_MESSAGE_CHARS` (L13)
+- `type_alias MAX_CHAT_QUERY_CHARS` (L14)
+- `type_alias MAX_RETRIEVED_FACTS` (L15)
+- `type_alias MAX_TOOL_QUERY_CHARS` (L16)
+- `type_alias MAX_TOOL_LIMIT` (L17)
+- `type_alias DEFAULT_TOOL_LIMIT` (L18)
+- `type_alias MAX_TOOL_OUTPUT_CHARS` (L19)
+- `type_alias TOOL_OUTPUT_TRUNCATION_MARKER` (L20)
+- `type_alias DEFAULT_RRF_K` (L21)
+- `type_alias MAX_RRF_K` (L22)
+- `type_alias DEFAULT_SESSION_GAP_SECONDS` (L23)
+- `type_alias DEFAULT_CHUNK_MAX_CHARS` (L24)
+- `type_alias _DELIMITER_TAG_RE` (L45)
+- `type_alias _SAFE_FACT_ID_RE` (L49)
+- `type_alias _SAFE_PERSONA_ID_RE` (L50)
 
 ## [`backend/app/personas/infrastructure.py`](../backend/app/personas/infrastructure.py)
 
@@ -378,7 +455,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `value_plot` | `value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L31 | 29 |
+| `value_plot` | `value_plot(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L31 | 30 |
 | `x_value_plot__mutmut_orig` | `x_value_plot__mutmut_orig(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L58 | 0 |
 | `x_value_plot__mutmut_1` | `x_value_plot__mutmut_1(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L85 | 0 |
 | `x_value_plot__mutmut_2` | `x_value_plot__mutmut_2(plot: tuple[float, float], base_price: float, anchors: list[Anchor]) -> Valuation` | L112 | 0 |
@@ -532,6 +609,29 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Types & Interfaces
 - `type_alias _DEFAULT_ARCHIVE_PATH` (L51)
 
+## [`backend/tests/test_agent_runner.py`](../backend/tests/test_agent_runner.py)
+
+### Classes
+- **`class ScriptedFakeLLM`** (L16)
+  *Deterministic fake LLMPort returning scripted responses per turn.*
+- **`class FakeToolExecutor`** (L34)
+  *Deterministic fake ToolExecutorPort tracking all executed tool calls.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_agent_runner_completes_after_tool_call` | `test_agent_runner_completes_after_tool_call() -> None` | L65 | 0 |
+| `test_agent_runner_stops_on_max_steps_without_raising` | `test_agent_runner_stops_on_max_steps_without_raising() -> None` | L95 | 0 |
+| `test_agent_runner_stops_on_token_budget_exceeded` | `test_agent_runner_stops_on_token_budget_exceeded() -> None` | L123 | 0 |
+| `test_agent_runner_detects_doom_loop_on_three_identical_calls` | `test_agent_runner_detects_doom_loop_on_three_identical_calls() -> None` | L151 | 0 |
+| `test_agent_runner_hitl_pauses_and_resumes_destructive_tool` | `test_agent_runner_hitl_pauses_and_resumes_destructive_tool() -> None` | L197 | 0 |
+| `test_agent_runner_handles_unknown_tool_gracefully` | `test_agent_runner_handles_unknown_tool_gracefully() -> None` | L245 | 0 |
+| `ScriptedFakeLLM.__init__` | `__init__(self, responses: list[LLMResponse]) -> None` | L19 | 3 |
+| `ScriptedFakeLLM.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L23 | 1 |
+| `FakeToolExecutor.__init__` | `__init__(self, specs: list[ToolSpec] \| None) -> None` | L37 | 3 |
+| `FakeToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L56 | 6 |
+| `FakeToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L59 | 13 |
+
 ## [`backend/tests/test_cemetery.py`](../backend/tests/test_cemetery.py)
 
 ### Functions & Methods
@@ -671,6 +771,29 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `test_root_returns_hello_world` | `test_root_returns_hello_world() -> None` | L6 | 0 |
 
+## [`backend/tests/test_mcp_server.py`](../backend/tests/test_mcp_server.py)
+
+### Classes
+- **`class _StaticMemoryAdapter`** (L28)
+- **`class _ScriptedLLM`** (L41)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_extract_text` | `_extract_text(result: object) -> str` | L55 | 4 |
+| `test_mcp_server_exposes_tools_with_annotations_and_streamable_http` | `test_mcp_server_exposes_tools_with_annotations_and_streamable_http(tmp_path: Path) -> None` | L64 | 0 |
+| `test_mcp_persona_tools_actionable_errors_and_truncation` | `test_mcp_persona_tools_actionable_errors_and_truncation(tmp_path: Path) -> None` | L93 | 0 |
+| `test_mcp_cemetery_tools_and_resources` | `test_mcp_cemetery_tools_and_resources(tmp_path: Path) -> None` | L138 | 0 |
+| `test_agent_runner_with_mcp_executor_enforces_hitl` | `test_agent_runner_with_mcp_executor_enforces_hitl(tmp_path: Path) -> None` | L177 | 0 |
+| `test_mcp_stdout_hygiene_and_no_secret_leakage_on_db_error` | `test_mcp_stdout_hygiene_and_no_secret_leakage_on_db_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None` | L233 | 0 |
+| `test_mcp_resource_rejects_traversal_and_tools_reject_nan` | `test_mcp_resource_rejects_traversal_and_tools_reject_nan(tmp_path: Path) -> None` | L266 | 0 |
+| `test_streamable_http_mcp_adapter_with_agent_runner` | `test_streamable_http_mcp_adapter_with_agent_runner(tmp_path: Path) -> None` | L286 | 0 |
+| `test_fastapi_main_app_mounts_mcp_at_localhost_8000` | `test_fastapi_main_app_mounts_mcp_at_localhost_8000(tmp_path: Path) -> None` | L331 | 0 |
+| `_StaticMemoryAdapter.__init__` | `__init__(self, facts: list[RetrievedFact]) -> None` | L29 | 3 |
+| `_StaticMemoryAdapter.search_persona_memory` | `search_persona_memory(self, persona_id: str, query: str, limit: int) -> list[RetrievedFact]` | L32 | 1 |
+| `_ScriptedLLM.__init__` | `__init__(self, responses: list[LLMResponse]) -> None` | L42 | 3 |
+| `_ScriptedLLM.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L45 | 1 |
+
 ## [`backend/tests/test_persona_chat_sse.py`](../backend/tests/test_persona_chat_sse.py)
 
 ### Functions & Methods
@@ -798,4 +921,4 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `mount` | `mount()` | L15 | 2 |
+| `mount` | `mount()` | L15 | 3 |
