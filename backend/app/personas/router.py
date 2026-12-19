@@ -116,11 +116,7 @@ async def stream_persona_chat(
         yield _format_sse(
             {
                 "type": "done",
-                "reply": {
-                    "text": reply.text,
-                    "cited_fact_ids": reply.cited_fact_ids,
-                    "tool_calls_made": reply.tool_calls_made,
-                },
+                "reply": reply.model_dump(),
             }
         )
 
