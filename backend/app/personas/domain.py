@@ -1,4 +1,5 @@
 import hashlib
+import json
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -628,3 +629,119 @@ def truncate_tool_output(output: str, max_chars: int = MAX_TOOL_OUTPUT_CHARS) ->
         return output[:max_chars]
     keep = max_chars - len(TOOL_OUTPUT_TRUNCATION_MARKER)
     return f"{output[:keep]}{TOOL_OUTPUT_TRUNCATION_MARKER}"
+
+
+StopReason = Literal[
+    "completed",
+    "max_steps_reached",
+    "budget_exceeded",
+    "loop_detected",
+    "awaiting_approval",
+]
+
+
+class ToolSpec(BaseModel):
+    """Metadata, JSON Schema, and safety flags for an agent-callable tool."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str = Field(min_length=1, max_length=128)
+    description: str = Field(min_length=1, max_length=500)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    is_destructive: bool = False
+    read_only: bool = True
+
+
+class ToolCallRequest(BaseModel):
+    """Structured tool invocation requested by an LLM step."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    call_id: str = Field(min_length=1, max_length=128)
+    tool_name: str = Field(min_length=1, max_length=128)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class ToolResult(BaseModel):
+    """Normalized output returned by a ToolExecutorPort implementation."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    tool_name: str = Field(min_length=1, max_length=128)
+    output: str
+    is_error: bool = False
+    facts: tuple[RetrievedFact, ...] = ()
+
+
+class ToolCallRecord(BaseModel):
+    """Audit entry for a single tool invocation inside an agent run."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    step: int = Field(ge=1)
+    call_id: str = Field(min_length=1, max_length=128)
+    tool_name: str = Field(min_length=1, max_length=128)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    output: str
+    is_error: bool = False
+
+
+class AgentMessage(BaseModel):
+    """Single message in an agent ReAct conversation history."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    role: Literal["system", "user", "assistant", "tool"]
+    content: str = ""
+    tool_calls: tuple[ToolCallRequest, ...] = ()
+    tool_call_id: str | None = None
+    tool_name: str | None = None
+
+
+class PendingApproval(BaseModel):
+    """Destructive tool call paused for human-in-the-loop (HITL) approval."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    call_id: str = Field(min_length=1, max_length=128)
+    tool_name: str = Field(min_length=1, max_length=128)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class AgentState(BaseModel):
+    """Snapshot of a ReAct agent execution state (usable for HITL resume)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    goal: str = Field(min_length=1, max_length=MAX_CHAT_QUERY_CHARS)
+    messages: tuple[AgentMessage, ...] = ()
+    step_count: int = Field(default=0, ge=0)
+    total_tokens: int = Field(default=0, ge=0)
+    tool_history: tuple[ToolCallRecord, ...] = ()
+    pending_approval: PendingApproval | None = None
+
+
+class AgentResult(BaseModel):
+    """Final structured outcome of an AgentRunner execution."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    goal: str
+    stop_reason: StopReason
+    final_answer: str | None = None
+    messages: tuple[AgentMessage, ...] = ()
+    step_count: int = Field(ge=0)
+    total_tokens: int = Field(ge=0)
+    tool_history: tuple[ToolCallRecord, ...] = ()
+    pending_approval: PendingApproval | None = None
+
+
+def canonical_tool_call_key(tool_name: str, arguments: Mapping[str, Any]) -> str:
+    """Produce a deterministic signature for doom-loop detection."""
+    serialized = json.dumps(
+        arguments,
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return f"{tool_name}:{serialized}"

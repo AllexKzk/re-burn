@@ -1,4 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -6,6 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.adapters.mcp import create_reburn_mcp_server
 from app.cemetery.storage import create_database, read_grid, update_grid
 from app.core.config import load_settings
 from app.personas.router import router as personas_router
@@ -28,10 +31,18 @@ def _configure_app_logging() -> None:
 
 def create_app(database_url: str | None = None) -> FastAPI:
     _configure_app_logging()
-    app = FastAPI()
-    app.include_router(personas_router)
     resolved_db_url = database_url or load_settings().database_url.get_secret_value()
     engine = create_database(resolved_db_url)
+    mcp_server = create_reburn_mcp_server(cemetery_engine=engine)
+    mcp_asgi_app = mcp_server.streamable_http_app(streamable_http_path="/mcp")
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        async with mcp_asgi_app.router.lifespan_context(mcp_asgi_app):
+            yield
+
+    app = FastAPI(lifespan=_lifespan)
+    app.include_router(personas_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
@@ -62,6 +73,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         except (ValueError, OverflowError) as error:
             raise HTTPException(status_code=422, detail="Cannot calculate grid prices") from error
 
+    app.mount("/", mcp_asgi_app)
     return app
 
 
