@@ -1,0 +1,124 @@
+{
+  "name": "Mikhail Voronov — Public Memorial Archive",
+  "type": "personal_chat",
+  "id": 9001001,
+  "messages": [
+    {
+      "id": 100,
+      "type": "service",
+      "date": "2024-04-12T09:00:00",
+      "actor": "Mikhail Voronov",
+      "action": "create_group",
+      "title": "Audio & Optics Notes"
+    },
+    {
+      "id": 101,
+      "type": "message",
+      "date": "2024-04-12T09:05:00",
+      "from": "Dmitry",
+      "text": "Михаил, какой магнитофон ты всё-таки восстановил для студии?"
+    },
+    {
+      "id": 102,
+      "type": "message",
+      "date": "2024-04-12T09:06:30",
+      "from": "Mikhail Voronov",
+      "text": [
+        "Катушечный ",
+        {"type": "bold", "text": "Revox-B77"},
+        " — заменил головки и откалибровал лентопротяжный механизм."
+      ]
+    },
+    {
+      "id": 103,
+      "type": "message",
+      "date": "2024-04-12T14:20:00",
+      "from": "Dmitry",
+      "text": "А какой тестовый маяк использовал при настройке?"
+    },
+    {
+      "id": 104,
+      "type": "message",
+      "date": "2024-04-12T14:22:00",
+      "from": "Mikhail Voronov",
+      "text": [
+        "Опорный генератор ",
+        {"type": "code", "text": "KRONOS-47"},
+        " на 1 кГц — держит частоту без дрейфа даже на холоде."
+      ]
+    }
+  ],
+  "circle_archives": {
+    "family": {
+      "name": "Voronov Family Circle",
+      "type": "personal_chat",
+      "id": 9001002,
+      "messages": [
+        {
+          "id": 201,
+          "type": "message",
+          "date": "2024-05-03T19:10:00",
+          "from": "Anna",
+          "text": "Миша, где лежит паспорт от старого телескопа?"
+        },
+        {
+          "id": 202,
+          "type": "message",
+          "date": "2024-05-03T19:12:00",
+          "from": "Mikhail Voronov",
+          "text": [
+            "В верхнем ящике комода на даче, серийный номер оптики ",
+            {"type": "code", "text": "SN-8841-KZ"},
+            ", не перепутай с чехлом от бинокля."
+          ]
+        }
+      ]
+    },
+    "colleagues": {
+      "name": "Optics Lab Colleagues",
+      "type": "personal_chat",
+      "id": 9001003,
+      "messages": [
+        {
+          "id": 301,
+          "type": "message",
+          "date": "2024-06-18T11:00:00",
+          "from": "Sergey",
+          "text": "Какой допуск по фазе оставляем на стенде KRONOS-47 перед отгрузкой?"
+        },
+        {
+          "id": 302,
+          "type": "message",
+          "date": "2024-06-18T11:03:00",
+          "from": "Mikhail Voronov",
+          "text": "Фиксируем допуск 0.02 градуса в закрытом протоколе для стенда KRONOS-47."
+        }
+      ]
+    }
+  },
+  "distractor_archives": {
+    "elena-rostova": {
+      "public": {
+        "name": "Elena Rostova — Public Archive",
+        "type": "personal_chat",
+        "id": 9002001,
+        "messages": [
+          {
+            "id": 401,
+            "type": "message",
+            "date": "2024-07-01T10:00:00",
+            "from": "Igor",
+            "text": "Лена, ты тоже слушала катушки на Revox-B77?"
+          },
+          {
+            "id": 402,
+            "type": "message",
+            "date": "2024-07-01T10:02:00",
+            "from": "Elena Rostova",
+            "text": "Да, на Revox-B77 и генераторе KRONOS-47 у нас в консерватории ставили акустические тесты."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,5 +1,12 @@
+export interface Citation {
+  readonly chunk_id: string
+  readonly quote: string
+}
+
 export interface PersonaReply {
   readonly text: string
+  readonly citations?: readonly Citation[]
+  readonly insufficient_evidence?: boolean
   readonly cited_fact_ids: string[]
   readonly tool_calls_made: string[]
 }

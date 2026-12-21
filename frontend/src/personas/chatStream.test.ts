@@ -21,7 +21,7 @@ describe('streamPersonaChat', () => {
       ',"tool":"search_persona_memory"}\n\n',
       'data: {"type":"delta","delta":"Hello "}\n\n',
       'data: {"type":"delta","delta":"world"}\n\n',
-      'data: {"type":"done","reply":{"text":"Hello world","cited_fact_ids":["fact-1"],"tool_calls_made":["search_persona_memory"]}}\n\n',
+      'data: {"type":"done","reply":{"text":"Hello world","citations":[{"chunk_id":"fact-1","quote":"Tea at 5pm"}],"insufficient_evidence":false,"cited_fact_ids":["fact-1"],"tool_calls_made":["search_persona_memory"]}}\n\n',
     ])
 
     const mockFetch = vi.fn().mockResolvedValue(
@@ -56,6 +56,8 @@ describe('streamPersonaChat', () => {
         type: 'done',
         reply: {
           text: 'Hello world',
+          citations: [{ chunk_id: 'fact-1', quote: 'Tea at 5pm' }],
+          insufficient_evidence: false,
           cited_fact_ids: ['fact-1'],
           tool_calls_made: ['search_persona_memory'],
         },

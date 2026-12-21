@@ -59,7 +59,102 @@ class LLMCompletionResult(BaseModel):
     tool_calls: list[LLMToolCall] = Field(default_factory=list)
 
 
-class OpenAICompatibleLLMClient:
+class _BaseOpenAICompatibleClient:
+    """Shared async HTTP transport, headers, secret redaction, and bounded retries."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: SecretStr | None,
+        model: str,
+        timeout_seconds: float = 30.0,
+        connect_timeout_seconds: float = 5.0,
+        max_retries: int = 2,
+        backoff_base_seconds: float = 0.5,
+        transport: httpx2.AsyncBaseTransport | None = None,
+        sleep_fn: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        if timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive")
+        if connect_timeout_seconds <= 0:
+            raise ValueError("connect_timeout_seconds must be positive")
+        if max_retries < 0:
+            raise ValueError("max_retries must be non-negative")
+
+        self._base_url = base_url.rstrip("/")
+        self._api_key = api_key
+        self._model = model
+        self._timeout = httpx2.Timeout(
+            timeout=timeout_seconds,
+            connect=min(connect_timeout_seconds, timeout_seconds),
+            read=timeout_seconds,
+        )
+        self._max_retries = max_retries
+        self._backoff_base_seconds = backoff_base_seconds
+        self._transport = transport
+        self._sleep_fn = sleep_fn
+
+    def _build_headers(self) -> dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if self._api_key is not None:
+            raw_key = self._api_key.get_secret_value()
+            if raw_key:
+                headers["Authorization"] = f"Bearer {raw_key}"
+        return headers
+
+    def _safe_error_message(self, text: str) -> str:
+        return redact_secrets(text, [self._api_key])
+
+    async def _post_json_with_retries(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        *,
+        operation: str,
+    ) -> dict[str, Any]:
+        url = f"{self._base_url}{path}"
+        headers = self._build_headers()
+
+        async with httpx2.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
+            last_error: LLMTransientError | None = None
+            for attempt in range(self._max_retries + 1):
+                try:
+                    response = await client.post(url, json=payload, headers=headers)
+                except (httpx2.TimeoutException, httpx2.NetworkError, httpx2.TransportError) as exc:
+                    safe_detail = self._safe_error_message(str(exc))
+                    last_error = LLMTransientError(f"{operation} transport failure: {safe_detail}")
+                    if attempt < self._max_retries:
+                        await self._sleep_fn(self._backoff_base_seconds * (2**attempt))
+                        continue
+                    raise last_error from exc
+
+                status = response.status_code
+                if status in _NON_RETRYABLE_STATUS_CODES or (400 <= status < 500 and status != 429):
+                    raise LLMNonRetryableError(
+                        f"{operation} request failed with non-retryable status {status}",
+                        status_code=status,
+                    )
+
+                if status in _TRANSIENT_STATUS_CODES or status >= 500:
+                    last_error = LLMTransientError(
+                        f"{operation} request failed with transient status {status}",
+                        status_code=status,
+                    )
+                    if attempt < self._max_retries:
+                        await self._sleep_fn(self._backoff_base_seconds * (2**attempt))
+                        continue
+                    raise last_error
+
+                parsed = response.json()
+                if not isinstance(parsed, dict):
+                    raise LLMEmptyResponseError(f"{operation} response must be a JSON object")
+                return parsed
+
+        raise last_error or LLMTransientError(f"{operation} request failed after retries")
+
+
+class OpenAICompatibleLLMClient(_BaseOpenAICompatibleClient):
     """Async OpenAI-compatible HTTP client with timeouts, bounded retries, and safe telemetry."""
 
     def __init__(
@@ -76,39 +171,20 @@ class OpenAICompatibleLLMClient:
         transport: httpx2.AsyncBaseTransport | None = None,
         sleep_fn: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
-        if timeout_seconds <= 0:
-            raise ValueError("timeout_seconds must be positive")
-        if connect_timeout_seconds <= 0:
-            raise ValueError("connect_timeout_seconds must be positive")
-        if max_retries < 0:
-            raise ValueError("max_retries must be non-negative")
         if max_tokens <= 0:
             raise ValueError("max_tokens must be positive")
-
-        self._base_url = base_url.rstrip("/")
-        self._api_key = api_key
-        self._model = model
-        self._timeout = httpx2.Timeout(
-            timeout=timeout_seconds,
-            connect=min(connect_timeout_seconds, timeout_seconds),
-            read=timeout_seconds,
+        super().__init__(
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            timeout_seconds=timeout_seconds,
+            connect_timeout_seconds=connect_timeout_seconds,
+            max_retries=max_retries,
+            backoff_base_seconds=backoff_base_seconds,
+            transport=transport,
+            sleep_fn=sleep_fn,
         )
-        self._max_retries = max_retries
-        self._backoff_base_seconds = backoff_base_seconds
         self._max_tokens = max_tokens
-        self._transport = transport
-        self._sleep_fn = sleep_fn
-
-    def _build_headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json"}
-        if self._api_key is not None:
-            raw_key = self._api_key.get_secret_value()
-            if raw_key:
-                headers["Authorization"] = f"Bearer {raw_key}"
-        return headers
-
-    def _safe_error_message(self, text: str) -> str:
-        return redact_secrets(text, [self._api_key])
 
     def _build_payload(
         self,
@@ -177,43 +253,13 @@ class OpenAICompatibleLLMClient:
             tools=tools,
             tool_choice=tool_choice,
         )
-        url = f"{self._base_url}/chat/completions"
-        headers = self._build_headers()
         started_at = time.monotonic()
-
-        async with httpx2.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
-            last_error: LLMTransientError | None = None
-            for attempt in range(self._max_retries + 1):
-                try:
-                    response = await client.post(url, json=payload, headers=headers)
-                except (httpx2.TimeoutException, httpx2.NetworkError, httpx2.TransportError) as exc:
-                    safe_detail = self._safe_error_message(str(exc))
-                    last_error = LLMTransientError(f"LLM transport failure: {safe_detail}")
-                    if attempt < self._max_retries:
-                        await self._sleep_fn(self._backoff_base_seconds * (2**attempt))
-                        continue
-                    raise last_error from exc
-
-                status = response.status_code
-                if status in _NON_RETRYABLE_STATUS_CODES or (400 <= status < 500 and status != 429):
-                    raise LLMNonRetryableError(
-                        f"LLM request failed with non-retryable status {status}",
-                        status_code=status,
-                    )
-
-                if status in _TRANSIENT_STATUS_CODES or status >= 500:
-                    last_error = LLMTransientError(
-                        f"LLM request failed with transient status {status}",
-                        status_code=status,
-                    )
-                    if attempt < self._max_retries:
-                        await self._sleep_fn(self._backoff_base_seconds * (2**attempt))
-                        continue
-                    raise last_error
-
-                return self._build_result(response.json(), started_at)
-
-        raise last_error or LLMTransientError("LLM request failed after retries")
+        data = await self._post_json_with_retries(
+            "/chat/completions",
+            payload,
+            operation="LLM",
+        )
+        return self._build_result(data, started_at)
 
     async def _consume_stream(
         self,
@@ -367,3 +413,110 @@ def _extract_message(data: dict[str, Any]) -> tuple[str, list[LLMToolCall]]:
     if not isinstance(content, str) or not content.strip():
         raise LLMEmptyResponseError("LLM response returned empty message content")
     return (content, [])
+
+
+class OpenAICompatibleEmbeddingAdapter(_BaseOpenAICompatibleClient):
+    """Implements EmbeddingPort via OpenAI-compatible POST /embeddings with bounded retries."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: SecretStr | None,
+        model: str = "openai/text-embedding-3-small",
+        dimensions: int | None = None,
+        timeout_seconds: float = 30.0,
+        connect_timeout_seconds: float = 5.0,
+        max_retries: int = 2,
+        backoff_base_seconds: float = 0.5,
+        transport: httpx2.AsyncBaseTransport | None = None,
+        sleep_fn: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        if dimensions is not None and dimensions <= 0:
+            raise ValueError("dimensions must be positive")
+        super().__init__(
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            timeout_seconds=timeout_seconds,
+            connect_timeout_seconds=connect_timeout_seconds,
+            max_retries=max_retries,
+            backoff_base_seconds=backoff_base_seconds,
+            transport=transport,
+            sleep_fn=sleep_fn,
+        )
+        self._dimensions = dimensions
+
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        """Generate vector embeddings preserving input order and validating dimensions."""
+        if not texts:
+            return []
+
+        payload: dict[str, Any] = {
+            "model": self._model,
+            "input": list(texts),
+        }
+        if self._dimensions is not None:
+            payload["dimensions"] = self._dimensions
+
+        started_at = time.monotonic()
+        data = await self._post_json_with_retries("/embeddings", payload, operation="Embedding")
+        vectors = _extract_embeddings(
+            data,
+            expected_count=len(texts),
+            expected_dim=self._dimensions,
+        )
+        latency_ms = round((time.monotonic() - started_at) * 1000.0, 2)
+        usage = data.get("usage") or {}
+        input_tokens = int(usage.get("prompt_tokens") or 0)
+        logger.info(
+            "llm.embeddings model=%s count=%d dim=%d latency_ms=%.2f input_tokens=%d",
+            str(data.get("model") or self._model),
+            len(vectors),
+            len(vectors[0]),
+            latency_ms,
+            input_tokens,
+        )
+        return vectors
+
+
+def _parse_embedding_vector(item: Any) -> list[float]:
+    if not isinstance(item, dict):
+        raise LLMEmptyResponseError("Embedding response item must be an object")
+    raw_vec = item.get("embedding")
+    if not isinstance(raw_vec, list) or not raw_vec:
+        raise LLMEmptyResponseError("Embedding vector must be a non-empty list")
+    parsed: list[float] = []
+    for val in raw_vec:
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise LLMEmptyResponseError("Embedding vector elements must be numeric")
+        parsed.append(float(val))
+    return parsed
+
+
+def _extract_embeddings(
+    data: dict[str, Any],
+    *,
+    expected_count: int,
+    expected_dim: int | None,
+) -> list[list[float]]:
+    raw_items = data.get("data")
+    if not isinstance(raw_items, list) or len(raw_items) != expected_count:
+        raise LLMEmptyResponseError(
+            f"Embedding response count mismatch: expected {expected_count}"
+        )
+
+    if all(isinstance(item, dict) and isinstance(item.get("index"), int) for item in raw_items):
+        ordered_items = sorted(raw_items, key=lambda item: int(item["index"]))
+    else:
+        ordered_items = list(raw_items)
+
+    vectors = [_parse_embedding_vector(item) for item in ordered_items]
+    first_dim = len(vectors[0])
+    if expected_dim is not None and first_dim != expected_dim:
+        raise LLMEmptyResponseError(
+            f"Embedding dimension mismatch: expected {expected_dim}, got {first_dim}"
+        )
+    if any(len(vec) != first_dim for vec in vectors):
+        raise LLMEmptyResponseError("Embedding response returned inconsistent vector dimensions")
+    return vectors
