@@ -1,17 +1,29 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.adapters.mcp import create_reburn_mcp_server
-from app.cemetery.storage import create_database, read_grid, update_grid
+from app.cemetery.storage import (
+    PlotRow,
+    create_database,
+    get_plot_price,
+    read_grid,
+    read_user_plots,
+    update_grid,
+)
 from app.core.config import load_settings
 from app.personas.router import router as personas_router
+from app.users.domain import UserRecord
+from app.users.router import get_optional_current_user
+from app.users.router import router as auth_router
+from app.users.storage import deduct_user_balance
 
 
 class PlotUpdate(BaseModel):
@@ -42,6 +54,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
             yield
 
     app = FastAPI(lifespan=_lifespan)
+    app.state.db_engine = engine
+    app.include_router(auth_router)
     app.include_router(personas_router)
 
     @app.exception_handler(RequestValidationError)
@@ -58,15 +72,48 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/cemetery")
-    def get_cemetery() -> dict[str, list[dict[str, int | float]]]:
+    def get_cemetery() -> dict[str, list[PlotRow]]:
         try:
             return {"plots": read_grid(engine)}
         except SQLAlchemyError as error:
             raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
 
-    @app.post("/cemetery/plots")
-    def update_cemetery(request: PlotUpdate) -> dict[str, list[dict[str, int | float]]]:
+    @app.get("/cemetery/my-plots")
+    def get_my_plots(
+        current_user: Annotated[UserRecord | None, Depends(get_optional_current_user)],
+    ) -> dict[str, list[PlotRow]]:
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
         try:
+            return {"plots": read_user_plots(engine, current_user.id)}
+        except SQLAlchemyError as error:
+            raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
+
+    @app.post("/cemetery/plots")
+    def update_cemetery(
+        request: PlotUpdate,
+        current_user: Annotated[UserRecord | None, Depends(get_optional_current_user)],
+    ) -> dict[str, object]:
+        try:
+            if current_user is not None:
+                current_price = get_plot_price(engine, request.x, request.y)
+                if current_price is not None and request.price < current_price:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Price must be at least current plot price (${current_price:.2f})",
+                    )
+                try:
+                    new_balance = deduct_user_balance(engine, current_user.id, request.price)
+                except ValueError as error:
+                    raise HTTPException(status_code=400, detail=str(error)) from error
+                plots = update_grid(
+                    engine,
+                    request.x,
+                    request.y,
+                    request.price,
+                    owner_user_id=current_user.id,
+                )
+                return {"plots": plots, "balance": new_balance}
             return {"plots": update_grid(engine, request.x, request.y, request.price)}
         except SQLAlchemyError as error:
             raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error

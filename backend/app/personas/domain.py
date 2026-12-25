@@ -8,8 +8,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-MAX_ARCHIVE_MESSAGES = 500
-MAX_TELEGRAM_RAW_MESSAGES = 2_000
+MAX_ARCHIVE_MESSAGES = 10_000
+MAX_TELEGRAM_RAW_MESSAGES = 10_000
 MAX_MESSAGE_CHARS = 4_000
 MAX_CHAT_QUERY_CHARS = 1_000
 MAX_RETRIEVED_FACTS = 10

@@ -1,12 +1,15 @@
 import asyncio
+import json
 import math
 import threading
 import unicodedata
 from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy import Engine, text
 from sqlalchemy.engine import Connection
 
+from app.personas.application import EmbeddingPort, PersonaProfile
 from app.personas.domain import (
     HybridSearchQuery,
     IndexedFactDocument,
@@ -141,6 +144,39 @@ class PostgresHybridRetrieverAdapter:
             text(
                 "CREATE INDEX IF NOT EXISTS ix_persona_fact_chunks_embedding_hnsw "
                 "ON persona_fact_chunks USING hnsw (embedding vector_cosine_ops)"
+            )
+        )
+        connection.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS persona_profiles ("
+                "persona_id TEXT PRIMARY KEY, "
+                "owner_user_id INTEGER NULL, "
+                "tone TEXT NOT NULL, "
+                "vocabulary_notes_json TEXT NOT NULL, "
+                "boundaries_json TEXT NOT NULL, "
+                "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"
+                ")"
+            )
+        )
+        connection.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS persona_chat_messages ("
+                "id BIGSERIAL PRIMARY KEY, "
+                "persona_id TEXT NOT NULL, "
+                "user_id INTEGER NULL, "
+                "role TEXT NOT NULL, "
+                "content TEXT NOT NULL, "
+                "cited_fact_ids_json TEXT NOT NULL DEFAULT '[]', "
+                "tool_calls_json TEXT NOT NULL DEFAULT '[]', "
+                "insufficient_evidence BOOLEAN NOT NULL DEFAULT FALSE, "
+                "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"
+                ")"
+            )
+        )
+        connection.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_persona_chat_messages_persona_id "
+                "ON persona_chat_messages (persona_id, id)"
             )
         )
 
@@ -312,3 +348,277 @@ class PostgresHybridRetrieverAdapter:
     ) -> list[RetrievedFact]:
         """Run persona-scoped vector + full-text Hybrid RAG search with RRF."""
         return await asyncio.to_thread(self._search_hybrid_sync, query, query_embedding)
+
+    def _save_profile_sync(
+        self,
+        persona_id: str,
+        profile: PersonaProfile,
+        owner_user_id: int | None = None,
+    ) -> None:
+        upsert_sql = text(
+            "INSERT INTO persona_profiles "
+            "(persona_id, owner_user_id, tone, vocabulary_notes_json, boundaries_json) "
+            "VALUES (:persona_id, :owner_user_id, :tone, :vocabulary_notes_json, :boundaries_json) "
+            "ON CONFLICT (persona_id) DO UPDATE SET "
+            "owner_user_id = COALESCE(EXCLUDED.owner_user_id, persona_profiles.owner_user_id), "
+            "tone = EXCLUDED.tone, "
+            "vocabulary_notes_json = EXCLUDED.vocabulary_notes_json, "
+            "boundaries_json = EXCLUDED.boundaries_json, "
+            "updated_at = NOW()"
+        )
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            connection.execute(
+                upsert_sql,
+                {
+                    "persona_id": persona_id,
+                    "owner_user_id": owner_user_id,
+                    "tone": profile.tone,
+                    "vocabulary_notes_json": json.dumps(profile.vocabulary_notes, ensure_ascii=False),
+                    "boundaries_json": json.dumps(profile.boundaries, ensure_ascii=False),
+                },
+            )
+
+    async def save_profile(
+        self,
+        persona_id: str,
+        profile: PersonaProfile,
+        *,
+        owner_user_id: int | None = None,
+    ) -> None:
+        """Persist extracted PersonaProfile for a persona."""
+        await asyncio.to_thread(self._save_profile_sync, persona_id, profile, owner_user_id)
+
+    def _get_persona_status_sync(
+        self,
+        persona_id: str,
+    ) -> tuple[PersonaProfile | None, int, list[str]]:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            profile_row = connection.execute(
+                text(
+                    "SELECT tone, vocabulary_notes_json, boundaries_json "
+                    "FROM persona_profiles WHERE persona_id = :persona_id"
+                ),
+                {"persona_id": persona_id},
+            ).one_or_none()
+            chunk_count = int(
+                connection.execute(
+                    text("SELECT COUNT(*) FROM persona_fact_chunks WHERE persona_id = :persona_id"),
+                    {"persona_id": persona_id},
+                ).scalar_one()
+            )
+            vis_rows = connection.execute(
+                text(
+                    "SELECT DISTINCT visibility FROM persona_fact_chunks "
+                    "WHERE persona_id = :persona_id ORDER BY visibility ASC"
+                ),
+                {"persona_id": persona_id},
+            ).all()
+
+        profile: PersonaProfile | None = None
+        if profile_row is not None:
+            profile = PersonaProfile(
+                tone=str(profile_row.tone),
+                vocabulary_notes=list(json.loads(str(profile_row.vocabulary_notes_json))),
+                boundaries=list(json.loads(str(profile_row.boundaries_json))),
+            )
+        visibilities = [str(row.visibility) for row in vis_rows]
+        return profile, chunk_count, visibilities
+
+    async def get_persona_status(
+        self,
+        persona_id: str,
+    ) -> tuple[PersonaProfile | None, int, list[str]]:
+        """Return (profile, chunk_count, visibilities) for a persona."""
+        return await asyncio.to_thread(self._get_persona_status_sync, persona_id)
+
+    def _clear_persona_sync(self, persona_id: str) -> int:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            res = connection.execute(
+                text("DELETE FROM persona_fact_chunks WHERE persona_id = :persona_id"),
+                {"persona_id": persona_id},
+            )
+            connection.execute(
+                text("DELETE FROM persona_profiles WHERE persona_id = :persona_id"),
+                {"persona_id": persona_id},
+            )
+        return int(res.rowcount or 0)
+
+    async def clear_persona(self, persona_id: str) -> int:
+        """Delete all indexed chunks and profile for `persona_id`."""
+        return await asyncio.to_thread(self._clear_persona_sync, persona_id)
+
+    def _append_chat_message_sync(
+        self,
+        persona_id: str,
+        role: str,
+        content: str,
+        *,
+        user_id: int | None = None,
+        cited_fact_ids: Sequence[str] = (),
+        tool_calls_made: Sequence[str] = (),
+        insufficient_evidence: bool = False,
+    ) -> None:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            connection.execute(
+                text(
+                    "INSERT INTO persona_chat_messages "
+                    "(persona_id, user_id, role, content, cited_fact_ids_json, tool_calls_json, insufficient_evidence) "
+                    "VALUES (:persona_id, :user_id, :role, :content, :cited_fact_ids_json, :tool_calls_json, :insufficient_evidence)"
+                ),
+                {
+                    "persona_id": persona_id,
+                    "user_id": user_id,
+                    "role": role,
+                    "content": content,
+                    "cited_fact_ids_json": json.dumps(list(cited_fact_ids), ensure_ascii=False),
+                    "tool_calls_json": json.dumps(list(tool_calls_made), ensure_ascii=False),
+                    "insufficient_evidence": insufficient_evidence,
+                },
+            )
+
+    async def append_chat_message(
+        self,
+        persona_id: str,
+        role: str,
+        content: str,
+        *,
+        user_id: int | None = None,
+        cited_fact_ids: Sequence[str] = (),
+        tool_calls_made: Sequence[str] = (),
+        insufficient_evidence: bool = False,
+    ) -> None:
+        """Persist a single chat turn for `persona_id`."""
+        await asyncio.to_thread(
+            self._append_chat_message_sync,
+            persona_id,
+            role,
+            content,
+            user_id=user_id,
+            cited_fact_ids=cited_fact_ids,
+            tool_calls_made=tool_calls_made,
+            insufficient_evidence=insufficient_evidence,
+        )
+
+    def _list_chat_messages_sync(self, persona_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            rows = connection.execute(
+                text(
+                    "SELECT id, role, content, cited_fact_ids_json, tool_calls_json, "
+                    "insufficient_evidence, created_at "
+                    "FROM persona_chat_messages "
+                    "WHERE persona_id = :persona_id "
+                    "ORDER BY id DESC LIMIT :limit"
+                ),
+                {"persona_id": persona_id, "limit": limit},
+            ).all()
+        items = [
+            {
+                "id": int(row.id),
+                "role": str(row.role),
+                "content": str(row.content),
+                "cited_fact_ids": list(json.loads(str(row.cited_fact_ids_json))),
+                "tool_calls_made": list(json.loads(str(row.tool_calls_json))),
+                "insufficient_evidence": bool(row.insufficient_evidence),
+                "created_at": row.created_at.isoformat() if hasattr(row.created_at, "isoformat") else str(row.created_at),
+            }
+            for row in rows
+        ]
+        items.reverse()
+        return items
+
+    async def list_chat_messages(self, persona_id: str, *, limit: int = 100) -> list[dict[str, Any]]:
+        """Return persisted chat messages for `persona_id` in chronological order."""
+        return await asyncio.to_thread(self._list_chat_messages_sync, persona_id, limit)
+
+    def _clear_chat_messages_sync(self, persona_id: str) -> int:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            res = connection.execute(
+                text("DELETE FROM persona_chat_messages WHERE persona_id = :persona_id"),
+                {"persona_id": persona_id},
+            )
+        return int(res.rowcount or 0)
+
+    async def clear_chat_messages(self, persona_id: str) -> int:
+        """Delete persisted chat history for `persona_id`."""
+        return await asyncio.to_thread(self._clear_chat_messages_sync, persona_id)
+
+    def _get_fact_contents_sync(self, persona_id: str, fact_ids: Sequence[str]) -> list[str]:
+        if not fact_ids:
+            return []
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            rows = connection.execute(
+                text(
+                    "SELECT fact_id, content FROM persona_fact_chunks "
+                    "WHERE persona_id = :persona_id AND fact_id = ANY(:fact_ids)"
+                ),
+                {"persona_id": persona_id, "fact_ids": list(fact_ids)},
+            ).all()
+        by_id = {str(row.fact_id): str(row.content) for row in rows}
+        return [by_id[fid] for fid in fact_ids if fid in by_id]
+
+    async def get_fact_contents(self, persona_id: str, fact_ids: Sequence[str]) -> list[str]:
+        """Fetch stored chunk texts for the given `fact_ids`."""
+        return await asyncio.to_thread(self._get_fact_contents_sync, persona_id, fact_ids)
+
+    def _get_fact_chunk_sync(self, persona_id: str, fact_id: str) -> dict[str, str] | None:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            row = connection.execute(
+                text(
+                    "SELECT fact_id, content, visibility FROM persona_fact_chunks "
+                    "WHERE persona_id = :persona_id AND fact_id = :fact_id"
+                ),
+                {"persona_id": persona_id, "fact_id": fact_id},
+            ).one_or_none()
+        if row is None:
+            return None
+        return {
+            "fact_id": str(row.fact_id),
+            "content": str(row.content),
+            "visibility": str(row.visibility),
+        }
+
+    async def get_fact_chunk(self, persona_id: str, fact_id: str) -> dict[str, str] | None:
+        """Fetch a single stored chunk (`fact_id`, `content`, `visibility`) for `persona_id`."""
+        return await asyncio.to_thread(self._get_fact_chunk_sync, persona_id, fact_id)
+
+
+class PostgresPersonaMemoryAdapter:
+    """PersonaMemoryPort backed by PostgresHybridRetrieverAdapter and EmbeddingPort."""
+
+    def __init__(
+        self,
+        retriever: PostgresHybridRetrieverAdapter,
+        embedder: EmbeddingPort,
+        *,
+        allowed_visibilities: tuple[VisibilityCircle, ...] = ("public",),
+    ) -> None:
+        self._retriever = retriever
+        self._embedder = embedder
+        self._allowed_visibilities = allowed_visibilities
+
+    async def search_persona_memory(
+        self,
+        persona_id: str,
+        query: str,
+        limit: int,
+    ) -> list[RetrievedFact]:
+        embeddings = await self._embedder.embed_texts([query])
+        if not embeddings:
+            return []
+        return await self._retriever.search_hybrid(
+            HybridSearchQuery(
+                persona_id=persona_id,
+                query_text=query,
+                limit=limit,
+                allowed_visibilities=self._allowed_visibilities,
+            ),
+            embeddings[0],
+        )
