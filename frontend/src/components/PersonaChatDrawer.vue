@@ -34,6 +34,10 @@ const judgeLabels = ref<Record<number, { verdict: 'PASS' | 'FAIL'; notes: string
 const activeFailNoteId = ref<number | null>(null)
 const failNoteDraft = ref('')
 const savingJudgeId = ref<number | null>(null)
+const activeChunkPreview = ref<{ msgId: number; factId: string } | null>(null)
+const chunkCache = ref<Record<string, { content: string; visibility: string }>>({})
+const loadingChunkId = ref<string | null>(null)
+const chunkError = ref('')
 
 const indexedCount = ref(0)
 const personaTone = ref<string | null>(null)
@@ -172,6 +176,38 @@ function openFailNote(msgId: number) {
   failNoteDraft.value = judgeLabels.value[msgId]?.notes ?? ''
 }
 
+async function toggleChunkPreview(msgId: number, factId: string) {
+  if (activeChunkPreview.value?.msgId === msgId && activeChunkPreview.value.factId === factId) {
+    activeChunkPreview.value = null
+    chunkError.value = ''
+    return
+  }
+  activeChunkPreview.value = { msgId, factId }
+  chunkError.value = ''
+  if (chunkCache.value[factId]) return
+  loadingChunkId.value = factId
+  try {
+    const response = await fetch(
+      `/personas/${encodeURIComponent(props.personaId)}/chunks/${encodeURIComponent(factId)}`,
+    )
+    if (!response.ok) {
+      chunkError.value = 'Unable to load chunk contents.'
+      return
+    }
+    const data = (await response.json()) as { content: string; visibility: string }
+    chunkCache.value = {
+      ...chunkCache.value,
+      [factId]: { content: data.content, visibility: data.visibility },
+    }
+  } catch {
+    chunkError.value = 'Unable to load chunk contents.'
+  } finally {
+    if (loadingChunkId.value === factId) {
+      loadingChunkId.value = null
+    }
+  }
+}
+
 watch(
   () => props.personaId,
   (nextId) => {
@@ -180,6 +216,10 @@ watch(
     persistedMessages.value = []
     chatOpen.value = false
     selectedFile.value = null
+    activeChunkPreview.value = null
+    chunkCache.value = {}
+    loadingChunkId.value = null
+    chunkError.value = ''
     resetChatState()
     void loadPersonaStatus(nextId)
   },
@@ -501,15 +541,58 @@ async function sendMessage() {
                   >
                     {{ tool }}
                   </span>
-                  <span
+                  <button
                     v-for="factId in msg.cited_fact_ids"
                     :key="factId"
-                    class="fact-chip"
+                    type="button"
+                    class="fact-chip fact-chip-btn"
+                    :class="{ active: activeChunkPreview?.msgId === msg.id && activeChunkPreview.factId === factId }"
                     :title="factId"
                     data-chat-citations
+                    @click="toggleChunkPreview(msg.id, factId)"
                   >
                     #{{ formatChipId(factId) }}
-                  </span>
+                  </button>
+                </div>
+                <div
+                  v-if="msg.role === 'assistant' && activeChunkPreview?.msgId === msg.id"
+                  class="chunk-preview"
+                  data-chunk-preview
+                >
+                  <div class="chunk-preview-head">
+                    <span>#{{ formatChipId(activeChunkPreview.factId) }}</span>
+                    <span
+                      v-if="chunkCache[activeChunkPreview.factId]"
+                      class="chunk-preview-vis"
+                    >
+                      {{ chunkCache[activeChunkPreview.factId].visibility }}
+                    </span>
+                    <button
+                      type="button"
+                      class="chunk-preview-close"
+                      aria-label="Close chunk preview"
+                      @click="activeChunkPreview = null"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <p
+                    v-if="loadingChunkId === activeChunkPreview.factId"
+                    class="chunk-preview-status"
+                  >
+                    Loading chunk…
+                  </p>
+                  <p
+                    v-else-if="chunkError"
+                    class="chunk-preview-error"
+                    role="alert"
+                  >
+                    {{ chunkError }}
+                  </p>
+                  <pre
+                    v-else-if="chunkCache[activeChunkPreview.factId]"
+                    class="chunk-preview-body"
+                  >{{ chunkCache[activeChunkPreview.factId].content }}</pre>
                 </div>
                 <div
                   v-if="msg.role === 'assistant'"
@@ -909,6 +992,67 @@ async function sendMessage() {
   background: rgba(56, 178, 172, 0.12);
   border: 1px solid rgba(56, 178, 172, 0.35);
   color: #8fd9d5;
+}
+.fact-chip-btn {
+  cursor: pointer;
+}
+.fact-chip-btn:hover,
+.fact-chip-btn.active {
+  background: rgba(56, 178, 172, 0.24);
+  border-color: #38b2ac;
+  color: #d6f5f2;
+}
+.chunk-preview {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #0d1814;
+  border: 1px solid rgba(56, 178, 172, 0.32);
+  font-size: 12px;
+}
+.chunk-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #8fd9d5;
+  font-weight: 600;
+}
+.chunk-preview-vis {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9aab9c;
+}
+.chunk-preview-close {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #9aab9c;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.chunk-preview-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #dce6dc;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.chunk-preview-status,
+.chunk-preview-error {
+  margin: 0;
+  font-size: 12px;
+  color: #9aab9c;
+}
+.chunk-preview-error {
+  color: #ffc6aa;
 }
 .fact-chip.tool {
   background: rgba(207, 180, 111, 0.1);

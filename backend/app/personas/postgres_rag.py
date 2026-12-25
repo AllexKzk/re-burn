@@ -567,6 +567,28 @@ class PostgresHybridRetrieverAdapter:
         """Fetch stored chunk texts for the given `fact_ids`."""
         return await asyncio.to_thread(self._get_fact_contents_sync, persona_id, fact_ids)
 
+    def _get_fact_chunk_sync(self, persona_id: str, fact_id: str) -> dict[str, str] | None:
+        with self._engine.begin() as connection:
+            self._ensure_initialized(connection)
+            row = connection.execute(
+                text(
+                    "SELECT fact_id, content, visibility FROM persona_fact_chunks "
+                    "WHERE persona_id = :persona_id AND fact_id = :fact_id"
+                ),
+                {"persona_id": persona_id, "fact_id": fact_id},
+            ).one_or_none()
+        if row is None:
+            return None
+        return {
+            "fact_id": str(row.fact_id),
+            "content": str(row.content),
+            "visibility": str(row.visibility),
+        }
+
+    async def get_fact_chunk(self, persona_id: str, fact_id: str) -> dict[str, str] | None:
+        """Fetch a single stored chunk (`fact_id`, `content`, `visibility`) for `persona_id`."""
+        return await asyncio.to_thread(self._get_fact_chunk_sync, persona_id, fact_id)
+
 
 class PostgresPersonaMemoryAdapter:
     """PersonaMemoryPort backed by PostgresHybridRetrieverAdapter and EmbeddingPort."""

@@ -181,6 +181,26 @@ async def get_persona_status(
     }
 
 
+@router.get("/{persona_id}/chunks/{fact_id}")
+async def get_persona_chunk(
+    persona_id: str,
+    fact_id: str,
+    retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)],
+) -> dict[str, str]:
+    """Return stored text and visibility for a single cited chunk."""
+    validated_id = _validate_persona_id(persona_id)
+    cleaned_fact_id = fact_id.strip()
+    if not cleaned_fact_id or len(cleaned_fact_id) > 128:
+        raise HTTPException(status_code=422, detail="Invalid fact_id")
+    try:
+        chunk = await retriever.get_fact_chunk(validated_id, cleaned_fact_id)
+    except (SQLAlchemyError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail="Persona storage is unavailable") from exc
+    if chunk is None:
+        raise HTTPException(status_code=404, detail="Chunk not found")
+    return {"persona_id": validated_id, **chunk}
+
+
 def _detect_author_speaker(
     payload: dict[str, Any],
     current_user: UserRecord | None,

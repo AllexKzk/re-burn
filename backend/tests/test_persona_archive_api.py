@@ -63,6 +63,16 @@ class _StubRetriever:
         self.profile = None
         return len(to_delete)
 
+    async def get_fact_chunk(self, persona_id: str, fact_id: str) -> dict[str, str] | None:
+        doc = self.docs.get(fact_id)
+        if doc is None or doc.persona_id != persona_id:
+            return None
+        return {
+            "fact_id": doc.fact_id,
+            "content": doc.content,
+            "visibility": str(doc.visibility),
+        }
+
     async def list_chat_messages(self, persona_id: str, *, limit: int = 100) -> list[dict[str, Any]]:
         return self.chat_messages
 
@@ -200,3 +210,30 @@ def test_save_chat_judge_label_writes_calibration_sample(
         assert data["sample"]["retrieved_context"] == ["Elena: Люблю скалодром."]
         assert data["sample"]["human_verdict"] == "FAIL"
         assert out_file.is_file()
+
+
+def test_get_persona_chunk_returns_content_and_404_when_missing() -> None:
+    app = create_app("sqlite+pysqlite:///:memory:")
+    stub = _StubRetriever()
+    stub.docs["chunk-abc"] = IndexedFactDocument(
+        fact_id="chunk-abc",
+        persona_id="plot-0-0",
+        content="[2026-01-01] Elena: Люблю скалодром и кофе.",
+        embedding=(0.1, 0.2, 0.3),
+        content_hash="abc",
+        visibility="public",
+    )
+    app.dependency_overrides[get_persona_retriever] = lambda: stub
+
+    with TestClient(app) as client:
+        ok_resp = client.get("/personas/plot-0-0/chunks/chunk-abc")
+        assert ok_resp.status_code == 200
+        assert ok_resp.json() == {
+            "persona_id": "plot-0-0",
+            "fact_id": "chunk-abc",
+            "content": "[2026-01-01] Elena: Люблю скалодром и кофе.",
+            "visibility": "public",
+        }
+
+        missing_resp = client.get("/personas/plot-0-0/chunks/nonexistent")
+        assert missing_resp.status_code == 404

@@ -85,6 +85,55 @@ describe('PersonaChatDrawer', () => {
     expect(element.querySelector('[data-persona-status]')?.textContent).toContain('2 chunks indexed')
   })
 
+  test('loads and displays chunk contents when clicking a cited chunk chip', async () => {
+    const mockFetch = vi.fn().mockImplementation(async (input: string) => {
+      if (input.endsWith('/chat/stream')) {
+        return makeSseResponse([
+          'data: {"type":"done","reply":{"text":"I loved gardening.","cited_fact_ids":["fact-7"],"tool_calls_made":[]}}\n\n',
+        ])
+      }
+      if (input.endsWith('/chunks/fact-7')) {
+        return {
+          ok: true,
+          json: async () => ({
+            persona_id: 'plot-0-0',
+            fact_id: 'fact-7',
+            content: '[2026-01-01] Elena: I spent all Sunday gardening.',
+            visibility: 'public',
+          }),
+        }
+      }
+      return {
+        ok: true,
+        json: async () => ({ chunk_count: 1, profile: { tone: 'warm' } }),
+      }
+    })
+    vi.stubGlobal('fetch', mockFetch)
+
+    const element = await mountDrawer('plot-0-0', '1 / 1')
+    ;(element.querySelector('[data-open-chat]') as HTMLButtonElement).click()
+    await nextTick()
+    const input = document.body.querySelector('[data-chat-input]') as HTMLInputElement
+    const form = document.body.querySelector('[data-chat-form]') as HTMLFormElement
+
+    input.value = 'What did you enjoy?'
+    input.dispatchEvent(new Event('input'))
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+
+    const chip = document.body.querySelector('[data-chat-citations]') as HTMLButtonElement
+    chip.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+
+    expect(mockFetch).toHaveBeenCalledWith('/personas/plot-0-0/chunks/fact-7')
+    expect(document.body.querySelector('[data-chunk-preview]')?.textContent).toContain(
+      '[2026-01-01] Elena: I spent all Sunday gardening.',
+    )
+  })
+
   test('displays streamed error events in an alert', async () => {
     const mockFetch = vi.fn().mockImplementation(async (input: string) => {
       if (input.endsWith('/chat/stream')) {

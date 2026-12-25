@@ -93,10 +93,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_call_tool_result_to_tool_result` | `_call_tool_result_to_tool_result(tool_name: str, result: object) -> ToolResult` | L31 | 2 |
 | `MCPToolExecutorAdapter.__init__` | `__init__(self, server: MCPServer) -> None` | L55 | 3 |
 | `MCPToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L58 | 5 |
-| `MCPToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L63 | 26 |
+| `MCPToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L63 | 27 |
 | `StreamableHttpMcpToolExecutorAdapter.__init__` | `__init__(self, url: str) -> None` | L75 | 3 |
 | `StreamableHttpMcpToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L84 | 5 |
-| `StreamableHttpMcpToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L97 | 26 |
+| `StreamableHttpMcpToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L97 | 27 |
 
 ## [`backend/app/adapters/mcp/server.py`](../backend/app/adapters/mcp/server.py)
 
@@ -239,12 +239,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `CorpusRetriever.search` | `search(self) -> list[RetrievedFact]` | L91 | 4 |
 | `_EvalToolExecutor.__init__` | `__init__(self, retriever: CorpusRetriever) -> None` | L127 | 3 |
 | `_EvalToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L140 | 6 |
-| `_EvalToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L156 | 26 |
+| `_EvalToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L156 | 27 |
 | `_DeterministicEvalLLM.__init__` | `__init__(self) -> None` | L190 | 3 |
 | `_DeterministicEvalLLM.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L195 | 2 |
 | `EvalRunner.__init__` | `__init__(self, retriever: CorpusRetriever) -> None` | L276 | 3 |
 | `EvalRunner.evaluate_case` | `evaluate_case(self, case: EvalGoldenCase) -> CaseEvalResult` | L291 | 1 |
-| `EvalRunner.run` | `run(self, cases: Sequence[EvalGoldenCase]) -> EvalSummary` | L485 | 59 |
+| `EvalRunner.run` | `run(self, cases: Sequence[EvalGoldenCase]) -> EvalSummary` | L485 | 60 |
 
 ### Types & Interfaces
 - `type_alias _PERSONA_ID_ADAPTER` (L50)
@@ -290,7 +290,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_configure_app_logging` | `_configure_app_logging() -> None` | L35 | 1 |
-| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L44 | 41 |
+| `create_app` | `create_app(database_url: str \| None) -> FastAPI` | L44 | 42 |
 
 ## [`backend/app/personas/application.py`](../backend/app/personas/application.py)
 
@@ -364,9 +364,9 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `PersonaToolDispatcher._serialize_reactions` | `_serialize_reactions(persona_id: str, reactions: list[PersonaReaction]) -> str` | L428 | 1 |
 | `LLMPort.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L456 | 2 |
 | `ToolExecutorPort.list_tools` | `list_tools(self) -> list[ToolSpec]` | L466 | 6 |
-| `ToolExecutorPort.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L468 | 26 |
+| `ToolExecutorPort.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L468 | 27 |
 | `AgentRunner.__init__` | `__init__(self, llm: LLMPort, tool_executor: ToolExecutorPort) -> None` | L479 | 3 |
-| `AgentRunner.run` | `run(self, goal: str) -> AgentResult` | L503 | 59 |
+| `AgentRunner.run` | `run(self, goal: str) -> AgentResult` | L503 | 60 |
 | `AgentRunner._init_state` | `_init_state(self, goal: str, initial_state: AgentState \| None) -> tuple[list[AgentMessage], int, int, list[ToolCallRecord]]` | L630 | 1 |
 | `AgentRunner._is_doom_loop` | `_is_doom_loop(self, tool_history: Sequence[ToolCallRecord], next_call: ToolCallRequest) -> bool` | L648 | 1 |
 | `AgentRunner._execute_and_record` | `_execute_and_record(self) -> None` | L662 | 1 |
@@ -433,7 +433,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_validate_persona_id` | `_validate_persona_id(value: str) -> str` | L53 | 6 |
+| `_validate_persona_id` | `_validate_persona_id(value: str) -> str` | L53 | 7 |
 | `_require_non_blank` | `_require_non_blank(value: str) -> str` | L60 | 0 |
 | `_validate_rrf_bounds` | `_validate_rrf_bounds(limit: int, rrf_k: int) -> None` | L201 | 1 |
 | `fuse_hybrid_rankings` | `fuse_hybrid_rankings() -> list[RetrievedFact]` | L209 | 4 |
@@ -526,7 +526,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Classes
 - **`class PostgresHybridRetrieverAdapter`** (L73)
   *PostgreSQL + pgvector + tsvector Hybrid RAG adapter using Reciprocal Rank Fusion.*
-- **`class PostgresPersonaMemoryAdapter`** (L571)
+- **`class PostgresPersonaMemoryAdapter`** (L593)
   *PersonaMemoryPort backed by PostgresHybridRetrieverAdapter and EmbeddingPort.*
 
 ### Functions & Methods
@@ -535,7 +535,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `build_fts_or_query` | `build_fts_or_query(query_text: str) -> str` | L27 | 2 |
 | `_format_vector_literal` | `_format_vector_literal(embedding: Sequence[float], expected_dim: int) -> str` | L60 | 3 |
 | `PostgresHybridRetrieverAdapter.__init__` | `__init__(self, engine: Engine) -> None` | L76 | 3 |
-| `PostgresHybridRetrieverAdapter._ensure_initialized` | `_ensure_initialized(self, connection: Connection) -> None` | L84 | 11 |
+| `PostgresHybridRetrieverAdapter._ensure_initialized` | `_ensure_initialized(self, connection: Connection) -> None` | L84 | 12 |
 | `PostgresHybridRetrieverAdapter.initialize_sync` | `initialize_sync(self, connection: Connection) -> None` | L92 | 1 |
 | `PostgresHybridRetrieverAdapter._get_indexed_hashes_sync` | `_get_indexed_hashes_sync(self, persona_id: str, visibility: VisibilityCircle \| None) -> dict[str, str]` | L183 | 0 |
 | `PostgresHybridRetrieverAdapter._index_facts_sync` | `_index_facts_sync(self, facts: list[IndexedFactDocument]) -> None` | L198 | 0 |
@@ -559,8 +559,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `PostgresHybridRetrieverAdapter.clear_chat_messages` | `clear_chat_messages(self, persona_id: str) -> int` | L547 | 1 |
 | `PostgresHybridRetrieverAdapter._get_fact_contents_sync` | `_get_fact_contents_sync(self, persona_id: str, fact_ids: Sequence[str]) -> list[str]` | L551 | 0 |
 | `PostgresHybridRetrieverAdapter.get_fact_contents` | `get_fact_contents(self, persona_id: str, fact_ids: Sequence[str]) -> list[str]` | L566 | 1 |
-| `PostgresPersonaMemoryAdapter.__init__` | `__init__(self, retriever: PostgresHybridRetrieverAdapter, embedder: EmbeddingPort) -> None` | L574 | 3 |
-| `PostgresPersonaMemoryAdapter.search_persona_memory` | `search_persona_memory(self, persona_id: str, query: str, limit: int) -> list[RetrievedFact]` | L585 | 2 |
+| `PostgresHybridRetrieverAdapter._get_fact_chunk_sync` | `_get_fact_chunk_sync(self, persona_id: str, fact_id: str) -> dict[str, str] \| None` | L570 | 0 |
+| `PostgresHybridRetrieverAdapter.get_fact_chunk` | `get_fact_chunk(self, persona_id: str, fact_id: str) -> dict[str, str] \| None` | L588 | 1 |
+| `PostgresPersonaMemoryAdapter.__init__` | `__init__(self, retriever: PostgresHybridRetrieverAdapter, embedder: EmbeddingPort) -> None` | L596 | 3 |
+| `PostgresPersonaMemoryAdapter.search_persona_memory` | `search_persona_memory(self, persona_id: str, query: str, limit: int) -> list[RetrievedFact]` | L607 | 2 |
 
 ### Types & Interfaces
 - `type_alias _SCHEMA_LOCK_ID` (L22)
@@ -574,14 +576,14 @@ Quick-reference catalog of function and method signatures, arguments, and return
   *Single prior conversation turn for multi-turn persona chat.*
 - **`class PersonaChatStreamRequest`** (L82)
   *Request body for streaming persona chat.*
-- **`class JudgeLabelRequest`** (L327)
+- **`class JudgeLabelRequest`** (L347)
   *Request body for saving a human PASS/FAIL label for judge calibration.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_default_visibilities` | `_default_visibilities() -> list[VisibilityCircle]` | L69 | 0 |
-| `_validate_persona_id` | `_validate_persona_id(persona_id: str) -> str` | L92 | 6 |
+| `_validate_persona_id` | `_validate_persona_id(persona_id: str) -> str` | L92 | 7 |
 | `get_persona_retriever` | `get_persona_retriever(request: Request) -> PostgresHybridRetrieverAdapter` | L102 | 0 |
 | `get_persona_embedder` | `get_persona_embedder() -> EmbeddingPort \| None` | L108 | 1 |
 | `get_persona_chat_port` | `get_persona_chat_port() -> PersonaChatPort` | L121 | 1 |
@@ -589,15 +591,16 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_chunk_text` | `_chunk_text(text: str, chunk_size: int) -> list[str]` | L154 | 1 |
 | `_sanitize_error_detail` | `_sanitize_error_detail(exc: Exception) -> str` | L159 | 1 |
 | `get_persona_status` | `get_persona_status(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L165 | 2 |
-| `_detect_author_speaker` | `_detect_author_speaker(payload: dict[str, Any], current_user: UserRecord \| None) -> str \| None` | L184 | 1 |
-| `ingest_persona_archive` | `ingest_persona_archive(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)], current_user: Annotated[UserRecord \| None, Depends(get_optional_current_user)], file: Annotated[UploadFile, File()], visibility: Annotated[VisibilityCircle, Form()], append: Annotated[bool, Form()]) -> dict[str, Any]` | L205 | 0 |
-| `clear_persona_archive` | `clear_persona_archive(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L300 | 0 |
-| `list_persona_chat_messages` | `list_persona_chat_messages(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L314 | 0 |
-| `_resolve_local_calibration_path` | `_resolve_local_calibration_path() -> Path` | L340 | 1 |
-| `_load_raw_json_objects` | `_load_raw_json_objects(path: Path) -> list[dict[str, Any]]` | L349 | 1 |
-| `clear_persona_chat_messages` | `clear_persona_chat_messages(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L368 | 0 |
-| `save_chat_judge_label` | `save_chat_judge_label(persona_id: str, message_id: int, body: JudgeLabelRequest, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L382 | 0 |
-| `stream_persona_chat` | `stream_persona_chat(persona_id: str, body: PersonaChatStreamRequest, chat_port: Annotated[PersonaChatPort, Depends(get_persona_chat_port)], retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)], embedder: Annotated[EmbeddingPort \| None, Depends(get_persona_embedder)], current_user: Annotated[UserRecord \| None, Depends(get_optional_current_user)]) -> StreamingResponse` | L420 | 0 |
+| `get_persona_chunk` | `get_persona_chunk(persona_id: str, fact_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, str]` | L185 | 0 |
+| `_detect_author_speaker` | `_detect_author_speaker(payload: dict[str, Any], current_user: UserRecord \| None) -> str \| None` | L204 | 1 |
+| `ingest_persona_archive` | `ingest_persona_archive(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)], current_user: Annotated[UserRecord \| None, Depends(get_optional_current_user)], file: Annotated[UploadFile, File()], visibility: Annotated[VisibilityCircle, Form()], append: Annotated[bool, Form()]) -> dict[str, Any]` | L225 | 0 |
+| `clear_persona_archive` | `clear_persona_archive(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L320 | 0 |
+| `list_persona_chat_messages` | `list_persona_chat_messages(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L334 | 0 |
+| `_resolve_local_calibration_path` | `_resolve_local_calibration_path() -> Path` | L360 | 1 |
+| `_load_raw_json_objects` | `_load_raw_json_objects(path: Path) -> list[dict[str, Any]]` | L369 | 1 |
+| `clear_persona_chat_messages` | `clear_persona_chat_messages(persona_id: str, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L388 | 0 |
+| `save_chat_judge_label` | `save_chat_judge_label(persona_id: str, message_id: int, body: JudgeLabelRequest, retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)]) -> dict[str, Any]` | L402 | 0 |
+| `stream_persona_chat` | `stream_persona_chat(persona_id: str, body: PersonaChatStreamRequest, chat_port: Annotated[PersonaChatPort, Depends(get_persona_chat_port)], retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)], embedder: Annotated[EmbeddingPort \| None, Depends(get_persona_embedder)], current_user: Annotated[UserRecord \| None, Depends(get_optional_current_user)]) -> StreamingResponse` | L440 | 0 |
 
 ### Types & Interfaces
 - `type_alias _PERSONA_ID_ADAPTER` (L59)
@@ -802,7 +805,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `load_calibration_samples` | `load_calibration_samples(path: Path) -> list[CalibrationSample]` | L57 | 1 |
-| `_main` | `_main() -> int` | L73 | 2 |
+| `_main` | `_main() -> int` | L73 | 3 |
 | `_OpenAICompatibleJudgeLLMPort.__init__` | `__init__(self, client: OpenAICompatibleLLMClient) -> None` | L25 | 3 |
 | `_OpenAICompatibleJudgeLLMPort.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L29 | 2 |
 
@@ -839,7 +842,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_main` | `_main() -> int` | L28 | 2 |
+| `_main` | `_main() -> int` | L28 | 3 |
 
 ### Types & Interfaces
 - `type_alias _REPO_ROOT` (L23)
@@ -867,7 +870,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `ScriptedFakeLLM.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L23 | 2 |
 | `FakeToolExecutor.__init__` | `__init__(self, specs: list[ToolSpec] \| None) -> None` | L37 | 3 |
 | `FakeToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L56 | 6 |
-| `FakeToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L59 | 26 |
+| `FakeToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, Any]) -> ToolResult` | L59 | 27 |
 
 ## [`backend/tests/test_cemetery.py`](../backend/tests/test_cemetery.py)
 
@@ -910,23 +913,24 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`backend/tests/test_eval_runner.py`](../backend/tests/test_eval_runner.py)
 
 ### Classes
-- **`class _FakeJudgeLLM`** (L93)
+- **`class _FakeJudgeLLM`** (L94)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `test_level1_assertions_catch_hallucinated_citations_and_leaks` | `test_level1_assertions_catch_hallucinated_citations_and_leaks() -> None` | L34 | 0 |
-| `test_level2_metrics_compute_recall_mrr_tools_and_hitl` | `test_level2_metrics_compute_recall_mrr_tools_and_hitl() -> None` | L58 | 0 |
-| `test_eval_runner_passes_all_golden_cases_offline` | `test_eval_runner_passes_all_golden_cases_offline() -> None` | L75 | 0 |
-| `test_llm_judge_reasoning_first_and_calibration_agreement` | `test_llm_judge_reasoning_first_and_calibration_agreement() -> None` | L118 | 0 |
-| `test_eval_runner_with_level3_judge` | `test_eval_runner_with_level3_judge() -> None` | L139 | 0 |
-| `test_regression_gate_enforces_hard_invariants_and_tolerance` | `test_regression_gate_enforces_hard_invariants_and_tolerance() -> None` | L148 | 0 |
-| `_FakeJudgeLLM.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L94 | 2 |
+| `test_level1_assertions_catch_hallucinated_citations_and_leaks` | `test_level1_assertions_catch_hallucinated_citations_and_leaks() -> None` | L35 | 0 |
+| `test_level2_metrics_compute_recall_mrr_tools_and_hitl` | `test_level2_metrics_compute_recall_mrr_tools_and_hitl() -> None` | L59 | 0 |
+| `test_eval_runner_passes_all_golden_cases_offline` | `test_eval_runner_passes_all_golden_cases_offline() -> None` | L76 | 0 |
+| `test_llm_judge_reasoning_first_and_calibration_agreement` | `test_llm_judge_reasoning_first_and_calibration_agreement() -> None` | L119 | 0 |
+| `test_eval_runner_with_level3_judge` | `test_eval_runner_with_level3_judge() -> None` | L140 | 0 |
+| `test_regression_gate_enforces_hard_invariants_and_tolerance` | `test_regression_gate_enforces_hard_invariants_and_tolerance() -> None` | L149 | 0 |
+| `test_cli_regression_gate_returns_nonzero_on_degradation` | `test_cli_regression_gate_returns_nonzero_on_degradation(tmp_path: Path, monkeypatch: Any, capsys: Any) -> None` | L179 | 0 |
+| `_FakeJudgeLLM.complete` | `complete(self, messages: Sequence[AgentMessage], tools: Sequence[ToolSpec]) -> LLMResponse` | L95 | 2 |
 
 ### Types & Interfaces
-- `type_alias _REPO_ROOT` (L29)
-- `type_alias _GOLDEN_PATH` (L30)
-- `type_alias _CORPUS_PATH` (L31)
+- `type_alias _REPO_ROOT` (L30)
+- `type_alias _GOLDEN_PATH` (L31)
+- `type_alias _CORPUS_PATH` (L32)
 
 ## [`backend/tests/test_fake_retriever.py`](../backend/tests/test_fake_retriever.py)
 
@@ -1060,11 +1064,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `test_get_persona_status_returns_unindexed_and_rejects_bad_id` | `test_get_persona_status_returns_unindexed_and_rejects_bad_id() -> None` | L78 | 0 |
-| `test_ingest_persona_archive_validates_payload_and_requires_llm_key` | `test_ingest_persona_archive_validates_payload_and_requires_llm_key(monkeypatch: MonkeyPatch) -> None` | L98 | 0 |
-| `test_clear_persona_archive_deletes_chunks_and_profile` | `test_clear_persona_archive_deletes_chunks_and_profile() -> None` | L118 | 0 |
-| `test_list_and_clear_persona_chat_messages` | `test_list_and_clear_persona_chat_messages() -> None` | L138 | 0 |
-| `test_save_chat_judge_label_writes_calibration_sample` | `test_save_chat_judge_label_writes_calibration_sample(tmp_path: Any, monkeypatch: MonkeyPatch) -> None` | L164 | 0 |
+| `test_get_persona_status_returns_unindexed_and_rejects_bad_id` | `test_get_persona_status_returns_unindexed_and_rejects_bad_id() -> None` | L88 | 0 |
+| `test_ingest_persona_archive_validates_payload_and_requires_llm_key` | `test_ingest_persona_archive_validates_payload_and_requires_llm_key(monkeypatch: MonkeyPatch) -> None` | L108 | 0 |
+| `test_clear_persona_archive_deletes_chunks_and_profile` | `test_clear_persona_archive_deletes_chunks_and_profile() -> None` | L128 | 0 |
+| `test_list_and_clear_persona_chat_messages` | `test_list_and_clear_persona_chat_messages() -> None` | L148 | 0 |
+| `test_save_chat_judge_label_writes_calibration_sample` | `test_save_chat_judge_label_writes_calibration_sample(tmp_path: Any, monkeypatch: MonkeyPatch) -> None` | L174 | 0 |
+| `test_get_persona_chunk_returns_content_and_404_when_missing` | `test_get_persona_chunk_returns_content_and_404_when_missing() -> None` | L215 | 0 |
 | `_StubRetriever.__init__` | `__init__(self) -> None` | L14 | 3 |
 | `_StubRetriever.get_indexed_hashes` | `get_indexed_hashes(self, persona_id: str, visibility: VisibilityCircle \| None) -> dict[str, str]` | L19 | 5 |
 | `_StubRetriever.index_facts` | `index_facts(self, facts: list[IndexedFactDocument]) -> None` | L30 | 7 |
@@ -1072,9 +1077,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_StubRetriever.save_profile` | `save_profile(self, persona_id: str, profile: PersonaProfile) -> None` | L42 | 1 |
 | `_StubRetriever.get_persona_status` | `get_persona_status(self, persona_id: str) -> tuple[PersonaProfile \| None, int, list[str]]` | L51 | 3 |
 | `_StubRetriever.clear_persona` | `clear_persona(self, persona_id: str) -> int` | L59 | 1 |
-| `_StubRetriever.list_chat_messages` | `list_chat_messages(self, persona_id: str) -> list[dict[str, Any]]` | L66 | 1 |
-| `_StubRetriever.clear_chat_messages` | `clear_chat_messages(self, persona_id: str) -> int` | L69 | 1 |
-| `_StubRetriever.get_fact_contents` | `get_fact_contents(self, persona_id: str, fact_ids: list[str]) -> list[str]` | L74 | 1 |
+| `_StubRetriever.get_fact_chunk` | `get_fact_chunk(self, persona_id: str, fact_id: str) -> dict[str, str] \| None` | L66 | 1 |
+| `_StubRetriever.list_chat_messages` | `list_chat_messages(self, persona_id: str) -> list[dict[str, Any]]` | L76 | 1 |
+| `_StubRetriever.clear_chat_messages` | `clear_chat_messages(self, persona_id: str) -> int` | L79 | 1 |
+| `_StubRetriever.get_fact_contents` | `get_fact_contents(self, persona_id: str, fact_ids: list[str]) -> list[str]` | L84 | 1 |
 
 ## [`backend/tests/test_persona_chat_sse.py`](../backend/tests/test_persona_chat_sse.py)
 
