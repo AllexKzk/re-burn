@@ -167,7 +167,7 @@ class OpenAICompatibleLLMClient(_BaseOpenAICompatibleClient):
         connect_timeout_seconds: float = 5.0,
         max_retries: int = 2,
         backoff_base_seconds: float = 0.5,
-        max_tokens: int = 1024,
+        max_tokens: int = 2048,
         transport: httpx2.AsyncBaseTransport | None = None,
         sleep_fn: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
@@ -452,32 +452,37 @@ class OpenAICompatibleEmbeddingAdapter(_BaseOpenAICompatibleClient):
         if not texts:
             return []
 
-        payload: dict[str, Any] = {
-            "model": self._model,
-            "input": list(texts),
-        }
-        if self._dimensions is not None:
-            payload["dimensions"] = self._dimensions
+        batch_size = 128
+        all_vectors: list[list[float]] = []
+        for start in range(0, len(texts), batch_size):
+            batch = texts[start : start + batch_size]
+            payload: dict[str, Any] = {
+                "model": self._model,
+                "input": list(batch),
+            }
+            if self._dimensions is not None:
+                payload["dimensions"] = self._dimensions
 
-        started_at = time.monotonic()
-        data = await self._post_json_with_retries("/embeddings", payload, operation="Embedding")
-        vectors = _extract_embeddings(
-            data,
-            expected_count=len(texts),
-            expected_dim=self._dimensions,
-        )
-        latency_ms = round((time.monotonic() - started_at) * 1000.0, 2)
-        usage = data.get("usage") or {}
-        input_tokens = int(usage.get("prompt_tokens") or 0)
-        logger.info(
-            "llm.embeddings model=%s count=%d dim=%d latency_ms=%.2f input_tokens=%d",
-            str(data.get("model") or self._model),
-            len(vectors),
-            len(vectors[0]),
-            latency_ms,
-            input_tokens,
-        )
-        return vectors
+            started_at = time.monotonic()
+            data = await self._post_json_with_retries("/embeddings", payload, operation="Embedding")
+            vectors = _extract_embeddings(
+                data,
+                expected_count=len(batch),
+                expected_dim=self._dimensions,
+            )
+            latency_ms = round((time.monotonic() - started_at) * 1000.0, 2)
+            usage = data.get("usage") or {}
+            input_tokens = int(usage.get("prompt_tokens") or 0)
+            logger.info(
+                "llm.embeddings model=%s count=%d dim=%d latency_ms=%.2f input_tokens=%d",
+                str(data.get("model") or self._model),
+                len(vectors),
+                len(vectors[0]),
+                latency_ms,
+                input_tokens,
+            )
+            all_vectors.extend(vectors)
+        return all_vectors
 
 
 def _parse_embedding_vector(item: Any) -> list[float]:

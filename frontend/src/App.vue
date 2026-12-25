@@ -1,16 +1,74 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import PersonaChatDrawer from './components/PersonaChatDrawer.vue'
+import { ref } from 'vue'
+import { useAuth } from './auth/useAuth'
+import CemeteryView from './cemetery3d/components/CemeteryView.vue'
+import PlanetView from './cemetery3d/components/PlanetView.vue'
+import type { CemeteryPlot, CemeterySite } from './cemetery3d/domain/types'
+import TelegramAuthBar from './components/TelegramAuthBar.vue'
 
-type Plot = { x: number; y: number; price: number }
+type ViewMode = 'planet' | 'grid'
 
-const priceFormat = new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const plots = ref<Plot[]>([])
-const selected = ref<Plot | null>(null)
-const price = ref('')
+const activeView = ref<ViewMode>('planet')
+const activeCemetery = ref<CemeterySite | null>(null)
+const plots = ref<CemeteryPlot[]>([])
+const selected = ref<CemeteryPlot | null>(null)
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
+
+const cloudDiveKey = ref(0)
+const cloudDiveCaption = ref('')
+const enteredViaClouds = ref(false)
+const { currentUser } = useAuth()
+
+function triggerCloudTransition(caption: string) {
+  cloudDiveCaption.value = caption
+  cloudDiveKey.value += 1
+}
+
+function switchView(mode: ViewMode, withClouds = false) {
+  if (withClouds && activeView.value !== mode) {
+    const label =
+      mode === 'grid'
+        ? activeCemetery.value
+          ? `${activeCemetery.value.city.toUpperCase()} · ${activeCemetery.value.name.toUpperCase()}`
+          : 'DESCENDING INTO SANCTUARY'
+        : 'ASCENDING TO ORBIT'
+    triggerCloudTransition(label)
+  }
+  enteredViaClouds.value = withClouds
+  activeView.value = mode
+  if (mode === 'grid' && plots.value.length === 0) {
+    void loadGrid()
+  }
+}
+
+function handleEnterCemetery(site: CemeterySite) {
+  activeCemetery.value = site
+  selected.value = null
+  error.value = ''
+  switchView('grid', true)
+}
+
+function handleBackToPlanet() {
+  switchView('planet', true)
+}
+
+async function handleSelectMyPlot(plot: { x: number; y: number; price: number }) {
+  if (activeView.value !== 'grid') {
+    activeView.value = 'grid'
+    enteredViaClouds.value = false
+  }
+  if (!plots.value.length) {
+    await loadGrid()
+  }
+  selected.value =
+    plots.value.find((p) => p.x === plot.x && p.y === plot.y) ?? {
+      ...plot,
+      owner_user_id: currentUser.value?.id ?? null,
+    }
+  error.value = ''
+}
 
 async function loadGrid() {
   loading.value = true
@@ -26,17 +84,17 @@ async function loadGrid() {
   }
 }
 
-function selectPlot(plot: Plot) {
+function selectPlot(plot: CemeteryPlot) {
   selected.value = plot
-  price.value = ''
   error.value = ''
 }
 
-async function savePrice() {
+async function savePrice(rawPrice: string) {
   if (!selected.value) return
-  const amount = Number(price.value)
-  if (!price.value || !Number.isFinite(amount) || amount < 1) {
-    error.value = 'Enter a valid price of at least $1.'
+  const amount = Number(rawPrice)
+  const minPrice = Math.max(1, selected.value.price)
+  if (!rawPrice || !Number.isFinite(amount) || amount < minPrice) {
+    error.value = `Enter a valid price of at least $${minPrice.toFixed(2)}.`
     return
   }
   saving.value = true
@@ -47,438 +105,252 @@ async function savePrice() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ x: selected.value.x, y: selected.value.y, price: amount }),
     })
-    if (!response.ok) throw new Error('Unable to update the price.')
-    plots.value = (await response.json()).plots
-    selected.value = plots.value.find((plot) => plot.x === selected.value?.x && plot.y === selected.value?.y) ?? null
-    price.value = ''
-  } catch {
-    error.value = 'Unable to update the price. Please try again.'
+    if (!response.ok) {
+      const errBody =
+        typeof response.json === 'function'
+          ? ((await response.json().catch(() => ({}))) as { detail?: string })
+          : {}
+      throw new Error(typeof errBody.detail === 'string' ? errBody.detail : 'Unable to update the price.')
+    }
+    const data = (await response.json()) as { plots: CemeteryPlot[]; balance?: number }
+    plots.value = data.plots
+    if (typeof data.balance === 'number' && currentUser.value) {
+      currentUser.value = { ...currentUser.value, balance: data.balance }
+    }
+    selected.value =
+      plots.value.find(
+        (plot) => plot.x === selected.value?.x && plot.y === selected.value?.y,
+      ) ?? null
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'Unable to update the price. Please try again.'
   } finally {
     saving.value = false
   }
 }
-
-onMounted(loadGrid)
 </script>
 
 <template>
-  <main class="page">
+  <div class="app-shell">
     <header class="header">
       <span class="brand">RE:BURN <span class="brand-mark">✳</span></span>
-      <span class="header-label">CEMETERY VALUATION</span>
+      <span
+        class="header-location"
+        data-header-location
+      >
+        {{ activeCemetery ? `${activeCemetery.city.toUpperCase()} · ${activeCemetery.name.toUpperCase()}` : 'GLOBAL SANCTUARY' }}
+      </span>
+      <TelegramAuthBar @select-plot="handleSelectMyPlot" />
     </header>
 
-    <section class="intro">
-      <p class="eyebrow">
-        A PLACE TO REMEMBER
-      </p>
-      <h1>Every place has<br><em>its value.</em></h1>
-      <p class="description">
-        Explore the cemetery and set a price for any plot. Nearby plots change in response.
-      </p>
-    </section>
+    <div class="stage-host">
+      <PlanetView
+        v-if="activeView === 'planet'"
+        @enter-cemetery="handleEnterCemetery"
+      />
 
-    <section
-      class="workspace"
-      aria-label="Cemetery valuation"
-    >
-      <div class="grid-panel">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">
-              THE CEMETERY
-            </p><h2>Explore the plots</h2>
-          </div>
-          <span class="plot-count">5 × 5 PLOTS</span>
-        </div>
-        <p
-          v-if="loading"
-          class="status"
-          role="status"
-        >
-          Loading cemetery…
-        </p>
-        <div
-          v-else-if="plots.length"
-          class="grid-scroll"
-        >
-          <div
-            class="grid"
-            aria-label="Cemetery plots"
-          >
-            <button
-              v-for="plot in plots"
-              :key="`${plot.x}-${plot.y}`"
-              type="button"
-              class="plot"
-              :class="{ selected: selected?.x === plot.x && selected?.y === plot.y }"
-              :aria-label="`Plot ${plot.x + 1}, ${plot.y + 1}: $${priceFormat.format(plot.price)}`"
-              :title="`$${priceFormat.format(plot.price)}`"
-              :aria-pressed="selected?.x === plot.x && selected?.y === plot.y"
-              :disabled="saving"
-              data-plot
-              @click="selectPlot(plot)"
-            >
-              ${{ priceFormat.format(plot.price) }}
-            </button>
-          </div>
-        </div>
-        <button
-          v-else
-          type="button"
-          class="retry"
-          @click="loadGrid"
-        >
-          Try again
-        </button>
-        <div class="grid-footer">
-          <span>SELECT A PLOT TO EDIT</span><span>PRICES IN USD</span>
-        </div>
+      <CemeteryView
+        v-else
+        :site="activeCemetery"
+        :plots="plots"
+        :selected="selected"
+        :loading="loading"
+        :saving="saving"
+        :error="error"
+        :entered-via-clouds="enteredViaClouds"
+        @select-plot="selectPlot"
+        @save-price="savePrice"
+        @retry="loadGrid"
+        @back-to-planet="handleBackToPlanet"
+      />
+
+      <div
+        v-if="cloudDiveKey > 0"
+        :key="cloudDiveKey"
+        class="cloud-transition"
+        data-cloud-transition
+        aria-hidden="true"
+      >
+        <div class="cloud-bank cloud-bank-a" />
+        <div class="cloud-bank cloud-bank-b" />
+        <div class="cloud-bank cloud-bank-c" />
+        <span class="cloud-caption">{{ cloudDiveCaption }}</span>
       </div>
-
-      <aside class="editor">
-        <p class="eyebrow">
-          PLOT DETAILS
-        </p>
-        <h2>Make your mark<span class="accent">.</span></h2>
-        <template v-if="selected">
-          <p class="editor-copy">
-            Set a price for this plot to see how its surroundings respond.
-          </p>
-          <div class="detail-row">
-            <span>Selected plot</span><strong>{{ selected.x + 1 }} / {{ selected.y + 1 }}</strong>
-          </div>
-          <div class="detail-row">
-            <span>Current value</span><strong>${{ priceFormat.format(selected.price) }}</strong>
-          </div>
-          <form
-            novalidate
-            @submit.prevent="savePrice"
-          >
-            <label for="price">YOUR PRICE <span>USD</span></label>
-            <div class="input-wrap">
-              <span>$</span><input
-                id="price"
-                v-model="price"
-                type="number"
-                min="1"
-                step="any"
-                placeholder="1.00"
-                :disabled="saving"
-              >
-            </div>
-            <p class="hint">
-              Minimum price is $1.00
-            </p>
-            <button
-              class="save"
-              type="submit"
-              :disabled="saving"
-            >
-              {{ saving ? 'Updating…' : 'Update plot' }} <span>↗</span>
-            </button>
-          </form>
-          <p class="note">
-            Plot values reflect the combined influence of all prices set across the cemetery.
-          </p>
-          <PersonaChatDrawer
-            :persona-id="`plot-${selected.x}-${selected.y}`"
-            :plot-label="`${selected.x + 1} / ${selected.y + 1}`"
-          />
-        </template>
-        <p
-          v-else
-          class="editor-copy"
-        >
-          Select a plot on the grid to set its price and discover its effect on the surrounding plots.
-        </p>
-        <p
-          v-if="error"
-          class="error"
-          role="alert"
-        >
-          {{ error }}
-        </p>
-      </aside>
-    </section>
-    <footer><span>RE:BURN</span><span>EVERY MEMORY HAS A PLACE.</span></footer>
-  </main>
+    </div>
+  </div>
 </template>
 
 <style>
 :root {
-  font-family:Arial,sans-serif;
-  color:#e4eadf;
-  background:#101a15;
-  font-synthesis:none
+  font-family: Arial, sans-serif;
+  color: #e4eadf;
+  background: #0b1116;
+  font-synthesis: none;
 }
+
 * {
-  box-sizing:border-box
+  box-sizing: border-box;
 }
+
 body {
-  margin:0
+  margin: 0;
+  overflow: hidden;
 }
-button,input {
-  font:inherit
+
+button,
+input {
+  font: inherit;
 }
-.page {
-  max-width:1500px;
-  margin:auto;
-  padding:0 6%
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
 }
+
 .header {
-  height:84px;
-  border-bottom:1px solid #354239;
-  display:flex;
-  align-items:center;
-  justify-content:space-between
+  height: 72px;
+  padding: 0 24px;
+  background: #0d1614;
+  border-bottom: 1px solid #263830;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  z-index: 40;
 }
+
+.header > :last-child {
+  justify-self: end;
+}
+
+.header-location {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: #9caca0;
+  text-align: center;
+}
+
 .brand {
-  font-weight:700;
-  letter-spacing:.12em;
-  font-size:19px
-}
-.brand-mark,.accent {
-  color:#cfb46f
-}
-.header-label,.eyebrow,.plot-count,.grid-footer,footer,label {
-  font-size:10px;
-  font-weight:700;
-  letter-spacing:.15em
-}
-.header-label,.plot-count {
-  color:#88998a
-}
-.intro {
-  padding:70px 0 62px
-}
-.eyebrow {
-  color:#b6a575;
-  margin:0 0 16px
-}
-.intro h1 {
-  font:normal clamp(45px,5.5vw,76px)/1.02 Georgia,serif;
-  letter-spacing:-.025em;
-  margin:0
-}
-.intro h1 em {
-  color:#bdcaa9;
-  font-weight:normal
-}
-.description,.editor-copy {
-  color:#9caca0;
-  font-size:15px;
-  line-height:1.7;
-  max-width:410px
-}
-.description {
-  margin:24px 0 0
-}
-.workspace {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 300px;
-  gap:24px;
-  align-items:start
-}
-.grid-panel,.editor {
-  background:#18271d;
-  border:1px solid #344638;
-  border-radius:8px;
-  padding:30px
-}
-.section-heading {
-  display:flex;
-  align-items:end;
-  justify-content:space-between;
-  margin-bottom:24px
-}
-.section-heading .eyebrow {
-  margin-bottom:8px
-}
-h2 {
-  font:normal 26px Georgia,serif;
-  margin:0
-}
-.grid-scroll {
-  overflow-x:auto
-}
-.grid {
-  display:grid;
-  grid-template-columns:repeat(5,minmax(59px,1fr));
-  gap:8px
-}
-.plot {
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  aspect-ratio:1;
-  border:1px solid #526b54;
-  background:#2b4132;
-  color:#d8e4d7;
-  border-radius:7px;
-  cursor:pointer;
-  font-size:clamp(10px,1.15vw,14px);
-  font-weight:600
-}
-.plot:hover {
-  background:#435e46
-}
-.plot.selected {
-  background:#758c5c;
-  border:2px solid #eff6e8;
-  color:#fff
-}
-.plot:focus-visible,.save:focus-visible,.retry:focus-visible {
-  outline:3px solid #d6bd7a;
-  outline-offset:3px
-}
-.plot:disabled {
-  cursor:wait
-}
-.grid-footer {
-  color:#869889;
-  display:flex;
-  justify-content:space-between;
-  margin-top:24px
-}
-.editor {
-  min-height:370px
-}
-.editor h2 {
-  font-size:29px
-}
-.editor-copy {
-  margin:16px 0 28px;
-  font-size:14px
-}
-.detail-row {
-  border-top:1px solid #3c4b3e;
-  display:flex;
-  justify-content:space-between;
-  padding:17px 0;
-  font-size:13px;
-  color:#9aab9c
-}
-.detail-row strong {
-  min-width:0;
-  overflow-wrap:anywhere;
-  text-align:right;
-  color:#e5eee1
-}
-form {
-  margin-top:25px
-}
-label {
-  display:flex;
-  justify-content:space-between;
-  color:#c8d5c5;
-  margin-bottom:10px
-}
-label span {
-  color:#819186
-}
-.input-wrap {
-  border:1px solid #5d715e;
-  border-radius:5px;
-  display:flex;
-  align-items:center;
-  padding:0 14px;
-  color:#a7b9a6
-}
-.input-wrap input {
-  background:transparent;
-  border:0;
-  outline:0;
-  color:#fff;
-  width:100%;
-  padding:15px 10px
-}
-.input-wrap:focus-within {
-  outline:2px solid #d6bd7a
-}
-.hint,.note {
-  color:#91a194;
-  font-size:12px;
-  line-height:1.6
-}
-.hint {
-  margin:8px 0 20px
-}
-.save,.retry {
-  border:0;
-  border-radius:5px;
-  background:#cdb36e;
-  color:#172219;
-  padding:15px;
-  font-weight:700;
-  cursor:pointer
-}
-.save {
-  width:100%;
-  display:flex;
-  justify-content:space-between
-}
-.save:disabled {
-  opacity:.6
-}
-.note {
-  border-top:1px solid #3c4b3e;
-  margin-top:28px;
-  padding-top:20px
-}
-.error {
-  color:#ffc6aa;
-  font-size:13px;
-  line-height:1.5
-}
-.status {
-  color:#a6b6a7;
-  padding:30px 0
-}
-footer {
-  border-top:1px solid #354239;
-  margin-top:80px;
-  padding:28px 0;
-  color:#819086;
-  display:flex;
-  justify-content:space-between
-}
-@media(max-width:900px) {
-  .workspace {
-  grid-template-columns:1fr
-}
-.editor {
-  min-height:0
-}
-.intro {
-  padding:50px 0
-}
-.grid-panel,.editor {
-  padding:22px
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-size: 18px;
 }
 
+.brand-mark {
+  color: #cfb46f;
 }
-@media(max-width:500px) {
-  .page {
-  padding:0 5%
+
+.toggle-btn:focus-visible {
+  outline: 3px solid #d6bd7a;
+  outline-offset: 2px;
 }
+
 .header-label {
-  display:none
-}
-.grid {
-  grid-template-columns:repeat(5,59px)
-}
-.plot-count {
-  font-size:9px
-}
-.grid-footer {
-  font-size:9px
-}
-.intro h1 {
-  font-size:46px
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: #889b8d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
 }
 
+.stage-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
+.cloud-transition {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: cloudVeilFade 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.cloud-bank {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(30px);
+}
+
+.cloud-bank-a {
+  inset: -25% -15%;
+  background:
+    radial-gradient(circle at 30% 42%, rgba(235, 244, 243, 0.96), rgba(190, 216, 218, 0.78) 46%, transparent 75%),
+    radial-gradient(circle at 72% 58%, rgba(226, 239, 238, 0.94), rgba(168, 202, 204, 0.7) 48%, transparent 76%);
+  animation: cloudPartLeft 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.cloud-bank-b {
+  inset: -20% -20%;
+  background:
+    radial-gradient(circle at 64% 38%, rgba(244, 248, 246, 0.95), rgba(182, 210, 212, 0.72) 50%, transparent 78%),
+    radial-gradient(circle at 38% 66%, rgba(215, 232, 231, 0.9), rgba(145, 182, 184, 0.55) 52%, transparent 78%);
+  animation: cloudPartRight 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.cloud-bank-c {
+  inset: -10%;
+  background: radial-gradient(circle, rgba(236, 245, 244, 0.92), rgba(18, 32, 30, 0.35) 85%);
+}
+
+.cloud-caption {
+  position: relative;
+  z-index: 2;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgba(14, 24, 24, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  color: #f6f9f8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+}
+
+@keyframes cloudVeilFade {
+  0% {
+    opacity: 0.98;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cloudPartLeft {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.42) translate3d(-14%, -8%, 0);
+  }
+}
+
+@keyframes cloudPartRight {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.45) translate3d(14%, 9%, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .header-label {
+    display: none;
+  }
+}
 </style>

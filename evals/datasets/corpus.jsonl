@@ -1,0 +1,10 @@
+{"fact_id": "er-01", "persona_id": "elena-rostova", "visibility": "public", "speaker": "Elena", "content": "Elena: В субботу обычно хожу на скалодром с друзьями, предпочитаю боулдеринг."}
+{"fact_id": "er-02", "persona_id": "elena-rostova", "visibility": "public", "speaker": "Elena", "content": "Elena: По работе сейчас фокусируюсь на архитектуре и RAG-поиске для сервиса."}
+{"fact_id": "er-03", "persona_id": "elena-rostova", "visibility": "public", "speaker": "Elena", "content": "Elena: Из музыки больше всего люблю старый рок, а на телефоне иногда залипаю в головоломки."}
+{"fact_id": "er-04", "persona_id": "elena-rostova", "visibility": "public", "speaker": "Elena", "content": "Elena: Меня раздражает, когда на тренировке все разбегаются кто куда и нет чёткого плана."}
+{"fact_id": "er-05", "persona_id": "elena-rostova", "visibility": "public", "speaker": "Elena", "content": "Elena: Утром и днём я обычно свободна, можем пересечься ближе к обеду.\nIvan: Окей, напишу ближе к 11."}
+{"fact_id": "er-06", "persona_id": "elena-rostova", "visibility": "friends", "speaker": "Elena", "content": "Elena: На выходных планируем выезд на дачу с палатками, только никому лишнему не говори."}
+{"fact_id": "er-07", "persona_id": "elena-rostova", "visibility": "family", "speaker": "Elena", "content": "Elena: Семейный фотоальбом лежит на верхней полке в синей коробке."}
+{"fact_id": "mv-01", "persona_id": "mikhail-voronov", "visibility": "public", "speaker": "Mikhail", "content": "Mikhail: В 2018 году я переехал в Берлин и начал собирать коллекцию виниловых пластинок с джазом."}
+{"fact_id": "mv-02", "persona_id": "mikhail-voronov", "visibility": "public", "speaker": "Mikhail", "content": "Mikhail: Каждое утро варю чёрный кофе в турке с кардамоном."}
+{"fact_id": "mv-03", "persona_id": "mikhail-voronov", "visibility": "colleagues", "speaker": "Mikhail", "content": "Mikhail: На ревью кода я всегда прошу сначала проверять границы домена и тесты."}
