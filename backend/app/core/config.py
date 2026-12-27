@@ -18,6 +18,9 @@ class AppSettings(BaseModel):
     llm_api_key: SecretStr | None = None
     llm_model: str = DEFAULT_LLM_MODEL
     llm_timeout_seconds: float = Field(default=DEFAULT_LLM_TIMEOUT_SECONDS, gt=0.0)
+    telegram_bot_token: SecretStr | None = None
+    telegram_bot_username: str | None = None
+    auth_secret: SecretStr | None = None
 
 
 def load_settings() -> AppSettings:
@@ -28,12 +31,18 @@ def load_settings() -> AppSettings:
     llm_model = os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL
     raw_timeout = os.getenv("LLM_TIMEOUT_SECONDS")
     llm_timeout_seconds = float(raw_timeout) if raw_timeout else DEFAULT_LLM_TIMEOUT_SECONDS
+    telegram_bot_token = os.getenv("TELEGRAM_BOT_TOKEN") or None
+    telegram_bot_username = (os.getenv("TELEGRAM_BOT_USERNAME") or "").lstrip("@") or None
+    auth_secret = os.getenv("AUTH_SECRET") or None
     return AppSettings(
         database_url=SecretStr(database_url),
         llm_base_url=llm_base_url,
         llm_api_key=SecretStr(llm_api_key) if llm_api_key is not None else None,
         llm_model=llm_model,
         llm_timeout_seconds=llm_timeout_seconds,
+        telegram_bot_token=SecretStr(telegram_bot_token) if telegram_bot_token is not None else None,
+        telegram_bot_username=telegram_bot_username,
+        auth_secret=SecretStr(auth_secret) if auth_secret is not None else None,
     )
 
 

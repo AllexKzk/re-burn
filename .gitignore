@@ -26,3 +26,4 @@ dist/
 
 # Context cache (auto-generated)
 .context_cache/
+*.local.jsonl

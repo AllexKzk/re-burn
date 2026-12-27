@@ -13,6 +13,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.engine import Connection, Engine
+from typing_extensions import TypedDict
 
 from app.cemetery.valuation import Anchor, value_plot
 
@@ -29,6 +30,7 @@ plot = Table(
     Column("y", Integer, primary_key=True),
     Column("price", Float, nullable=False),
     Column("entered_price", Float, nullable=False, server_default="1"),
+    Column("owner_user_id", Integer, nullable=True),
 )
 
 
@@ -47,6 +49,8 @@ def initialize(connection: Connection) -> None:
     columns = {column["name"] for column in inspect(connection).get_columns("plots")}
     if "entered_price" not in columns:
         connection.execute(text("ALTER TABLE plots ADD COLUMN entered_price FLOAT NOT NULL DEFAULT 1"))
+    if "owner_user_id" not in columns:
+        connection.execute(text("ALTER TABLE plots ADD COLUMN owner_user_id INTEGER NULL"))
     connection.execute(text("INSERT INTO cemeteries (id, grid_size) VALUES (1, 5) ON CONFLICT DO NOTHING"))
     connection.execute(
         text(
@@ -60,26 +64,81 @@ def initialize(connection: Connection) -> None:
         connection.execute(update(cemetery).where(cemetery.c.id == 1).values(grid_size=5))
 
 
-def grid_rows(connection: Connection) -> list[dict[str, int | float]]:
-    rows = connection.execute(select(plot.c.x, plot.c.y, plot.c.price).where(
+class PlotRow(TypedDict):
+    x: int
+    y: int
+    price: float
+    owner_user_id: int | None
+
+
+def grid_rows(connection: Connection) -> list[PlotRow]:
+    rows = connection.execute(select(plot.c.x, plot.c.y, plot.c.price, plot.c.owner_user_id).where(
         plot.c.cemetery_id == 1, plot.c.x < 5, plot.c.y < 5
     ).order_by(plot.c.y, plot.c.x))
-    return [{"x": row.x, "y": row.y, "price": row.price} for row in rows]
+    return [
+        {
+            "x": int(row.x),
+            "y": int(row.y),
+            "price": float(row.price),
+            "owner_user_id": int(row.owner_user_id) if row.owner_user_id is not None else None,
+        }
+        for row in rows
+    ]
 
 
-def read_grid(engine: Engine) -> list[dict[str, int | float]]:
+def read_grid(engine: Engine) -> list[PlotRow]:
     with engine.begin() as connection:
         initialize(connection)
         return grid_rows(connection)
 
 
-def update_grid(engine: Engine, x: int, y: int, price: float) -> list[dict[str, int | float]]:
+def read_user_plots(engine: Engine, user_id: int) -> list[PlotRow]:
+    """Return plots owned by `user_id` ordered by (y, x)."""
+    with engine.begin() as connection:
+        initialize(connection)
+        rows = connection.execute(
+            select(plot.c.x, plot.c.y, plot.c.price, plot.c.owner_user_id)
+            .where(plot.c.cemetery_id == 1, plot.c.owner_user_id == user_id)
+            .order_by(plot.c.y, plot.c.x)
+        )
+    return [
+        {
+            "x": int(row.x),
+            "y": int(row.y),
+            "price": float(row.price),
+            "owner_user_id": int(row.owner_user_id) if row.owner_user_id is not None else None,
+        }
+        for row in rows
+    ]
+
+
+def get_plot_price(engine: Engine, x: int, y: int) -> float | None:
+    """Return current price for plot (x, y), or None if not found."""
+    with engine.begin() as connection:
+        initialize(connection)
+        row = connection.execute(
+            select(plot.c.price).where(plot.c.cemetery_id == 1, plot.c.x == x, plot.c.y == y)
+        ).scalar_one_or_none()
+    return float(row) if row is not None else None
+
+
+def update_grid(
+    engine: Engine,
+    x: int,
+    y: int,
+    price: float,
+    *,
+    owner_user_id: int | None = None,
+) -> list[PlotRow]:
     with engine.begin() as connection:
         initialize(connection)
         connection.execute(select(cemetery.c.id).where(cemetery.c.id == 1).with_for_update())
+        values: dict[str, object] = {"entered_price": price}
+        if owner_user_id is not None:
+            values["owner_user_id"] = owner_user_id
         connection.execute(
             update(plot).where(plot.c.cemetery_id == 1, plot.c.x == x, plot.c.y == y)
-            .values(entered_price=price)
+            .values(**values)
         )
         recalculate(connection)
         return grid_rows(connection)

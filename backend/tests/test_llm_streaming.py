@@ -166,7 +166,7 @@ def test_persona_chat_adapter_stream_reply_runs_tools_then_streams_plain_text() 
         "text": "I loved evening tea.",
         "citations": [],
         "insufficient_evidence": False,
-        "cited_fact_ids": [],
+        "cited_fact_ids": ["f1"],
         "tool_calls_made": ["search_persona_memory"],
     }
     assert seen_payloads[1].get("stream") is True

@@ -18,9 +18,15 @@ export type PersonaChatStreamEvent =
   | { readonly type: 'done'; readonly reply: PersonaReply }
   | { readonly type: 'error'; readonly detail: string }
 
+export interface ChatHistoryTurn {
+  readonly role: 'user' | 'assistant'
+  readonly content: string
+}
+
 export interface StreamPersonaChatOptions {
   readonly personaId: string
   readonly userMessage: string
+  readonly history?: readonly ChatHistoryTurn[]
   readonly onEvent: (event: PersonaChatStreamEvent) => void
   readonly signal?: AbortSignal
   readonly fetchImpl?: typeof fetch
@@ -77,10 +83,14 @@ export async function streamPersonaChat(options: StreamPersonaChatOptions): Prom
   if (!userMessage) throw new Error('Message cannot be empty.')
 
   const fetchFn = options.fetchImpl ?? fetch
+  const payload: Record<string, unknown> = { user_message: userMessage }
+  if (options.history && options.history.length > 0) {
+    payload.history = options.history.slice(-12)
+  }
   const response = await fetchFn(`/personas/${encodeURIComponent(personaId)}/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ user_message: userMessage }),
+    body: JSON.stringify(payload),
     signal: options.signal,
   })
 

@@ -1,0 +1,57 @@
+name: Live Eval Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_cases:
+        description: "Maximum golden cases to evaluate"
+        required: false
+        default: "18"
+      max_cost_usd:
+        description: "Hard USD budget limit for the run"
+        required: false
+        default: "0.50"
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  live-evals:
+    name: Live LLM Eval Gate
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-evals')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install backend dependencies
+        run: uv sync --project backend --frozen
+
+      - name: Run Live Eval Gate with budget limit
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://openrouter.ai/api/v1' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'google/gemini-2.5-flash' }}
+        run: |
+          cd backend && uv run python -m scripts.run_evals \
+            --live \
+            --max-cases "${{ github.event.inputs.max_cases || '18' }}" \
+            --max-cost-usd "${{ github.event.inputs.max_cost_usd || '0.50' }}" \
+            --compare ../evals/baseline.json \
+            --output-report ../evals/live-report.json
+
+      - name: Upload live eval report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-live-report
+          path: evals/live-report.json
+          if-no-files-found: ignore

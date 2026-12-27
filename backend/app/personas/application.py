@@ -236,8 +236,14 @@ class PersonaArchiveIndexer:
         self._session_gap_seconds = session_gap_seconds
         self._max_chunk_chars = max_chunk_chars
 
-    async def index_archive(self, archive: ArchiveIngestInput) -> ArchiveIndexingReport:
-        """Scrub, chunk, embed only changed chunks, upsert, and prune stale facts."""
+    async def index_archive(
+        self,
+        archive: ArchiveIngestInput,
+        *,
+        append: bool = False,
+        fact_id_prefix: str = "",
+    ) -> ArchiveIndexingReport:
+        """Scrub, chunk, embed only changed chunks, upsert, and optionally prune stale facts."""
         redacted = redact_archive_messages(archive)
         chunks = chunk_redacted_messages(
             redacted,
@@ -248,10 +254,14 @@ class PersonaArchiveIndexer:
             archive.persona_id,
             visibility=archive.visibility,
         )
+
+        def _scoped_id(raw_id: str) -> str:
+            return f"{fact_id_prefix}-{raw_id}" if fact_id_prefix else raw_id
+
         changed = [
             chunk
             for chunk in chunks
-            if existing_hashes.get(chunk.fact_id) != chunk.content_hash
+            if existing_hashes.get(_scoped_id(chunk.fact_id)) != chunk.content_hash
         ]
         if changed:
             embeddings = await self._embedder.embed_texts([chunk.content for chunk in changed])
@@ -261,7 +271,7 @@ class PersonaArchiveIndexer:
                 )
             docs = [
                 IndexedFactDocument(
-                    fact_id=chunk.fact_id,
+                    fact_id=_scoped_id(chunk.fact_id),
                     persona_id=chunk.persona_id,
                     content=chunk.content,
                     embedding=tuple(vector),
@@ -272,11 +282,15 @@ class PersonaArchiveIndexer:
             ]
             await self._retriever.index_facts(docs)
 
-        active_ids = [chunk.fact_id for chunk in chunks]
-        deleted_stale = await self._retriever.delete_stale_facts(
-            archive.persona_id,
-            active_ids,
-            visibility=archive.visibility,
+        active_ids = [_scoped_id(chunk.fact_id) for chunk in chunks]
+        deleted_stale = (
+            0
+            if append
+            else await self._retriever.delete_stale_facts(
+                archive.persona_id,
+                active_ids,
+                visibility=archive.visibility,
+            )
         )
         return ArchiveIndexingReport(
             total_chunks=len(chunks),
