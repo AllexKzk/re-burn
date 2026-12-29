@@ -5,6 +5,7 @@ import CemeteryView from './cemetery3d/components/CemeteryView.vue'
 import PlanetView from './cemetery3d/components/PlanetView.vue'
 import type { CemeteryPlot, CemeterySite } from './cemetery3d/domain/types'
 import TelegramAuthBar from './components/TelegramAuthBar.vue'
+import TombManagerModal from './components/TombManagerModal.vue'
 
 type ViewMode = 'planet' | 'grid'
 
@@ -19,6 +20,8 @@ const error = ref('')
 const cloudDiveKey = ref(0)
 const cloudDiveCaption = ref('')
 const enteredViaClouds = ref(false)
+const managerOpen = ref(false)
+const personaRefreshKey = ref(0)
 const { currentUser } = useAuth()
 
 function triggerCloudTransition(caption: string) {
@@ -91,6 +94,9 @@ function selectPlot(plot: CemeteryPlot) {
 
 async function savePrice(rawPrice: string) {
   if (!selected.value) return
+  const wasOwned = Boolean(
+    currentUser.value && selected.value.owner_user_id === currentUser.value.id,
+  )
   const amount = Number(rawPrice)
   const minPrice = Math.max(1, selected.value.price)
   if (!rawPrice || !Number.isFinite(amount) || amount < minPrice) {
@@ -121,6 +127,9 @@ async function savePrice(rawPrice: string) {
       plots.value.find(
         (plot) => plot.x === selected.value?.x && plot.y === selected.value?.y,
       ) ?? null
+    if (!wasOwned && currentUser.value && selected.value) {
+      managerOpen.value = true
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unable to update the price. Please try again.'
   } finally {
@@ -157,10 +166,21 @@ async function savePrice(rawPrice: string) {
         :saving="saving"
         :error="error"
         :entered-via-clouds="enteredViaClouds"
+        :persona-refresh-key="personaRefreshKey"
         @select-plot="selectPlot"
         @save-price="savePrice"
+        @open-manager="managerOpen = true"
         @retry="loadGrid"
         @back-to-planet="handleBackToPlanet"
+      />
+
+      <TombManagerModal
+        v-if="selected"
+        :open="managerOpen"
+        :persona-id="`plot-${selected.x}-${selected.y}`"
+        :plot-label="`${selected.x + 1} / ${selected.y + 1}`"
+        @close="managerOpen = false; void loadGrid()"
+        @completed="personaRefreshKey += 1; void loadGrid()"
       />
 
       <div

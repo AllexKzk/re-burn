@@ -22,6 +22,8 @@ DEFAULT_RRF_K = 60
 MAX_RRF_K = 1_000
 DEFAULT_SESSION_GAP_SECONDS = 1_800
 DEFAULT_CHUNK_MAX_CHARS = 1_500
+DEFAULT_STYLE_SAMPLE_SIZE = 150
+STYLE_SAMPLE_MAX_MESSAGE_CHARS = 500
 
 VisibilityCircle = Literal["public", "family", "friends", "colleagues"]
 DEFAULT_VISIBILITY: VisibilityCircle = "public"
@@ -403,6 +405,26 @@ class IsolatedPromptContext(BaseModel):
     persona_id: str
     facts_block: str
     user_message_block: str
+
+
+def select_style_sample(
+    chunks: Sequence[RedactedChunk],
+    *,
+    author_speaker: str | None,
+    limit: int = DEFAULT_STYLE_SAMPLE_SIZE,
+) -> list[RedactedChunk]:
+    """Pick the author's messages evenly across the archive (all speakers if author is unknown)."""
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+    author = author_speaker.strip() if author_speaker else ""
+    authored = [c for c in chunks if author and c.speaker.strip() == author]
+    pool = authored or list(chunks)
+    if len(pool) > limit:
+        pool = [pool[i * len(pool) // limit] for i in range(limit)]
+    return [
+        c.model_copy(update={"text": c.text[:STYLE_SAMPLE_MAX_MESSAGE_CHARS]})
+        for c in pool
+    ]
 
 
 def scrub_pii(text: str) -> str:

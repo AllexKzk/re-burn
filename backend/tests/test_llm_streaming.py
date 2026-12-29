@@ -160,6 +160,12 @@ def test_persona_chat_adapter_stream_reply_runs_tools_then_streams_plain_text() 
     events = asyncio.run(collect())
     assert [ev["type"] for ev in events] == ["tool_call", "delta", "delta", "done"]
     assert events[0]["tool"] == "search_persona_memory"
+    system_prompt = seen_payloads[0]["messages"][0]["content"]  # type: ignore[index]
+    assert "Speech habits: gentle." in system_prompt
+    assert "- stay grounded" in system_prompt
+    assert "not a question" in system_prompt
+    assert "Never invent verifiable specifics" in system_prompt
+    assert "ask the other person to remind you" in system_prompt
     assert events[1]["delta"] == "I loved "
     assert events[2]["delta"] == "evening tea."
     assert events[3]["reply"] == {

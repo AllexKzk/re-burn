@@ -19,6 +19,7 @@ from app.cemetery.storage import (
     update_grid,
 )
 from app.core.config import load_settings
+from app.personas.onboarding_storage import get_all_onboarding_full_names
 from app.personas.router import router as personas_router
 from app.users.domain import UserRecord
 from app.users.router import get_optional_current_user
@@ -71,21 +72,31 @@ def create_app(database_url: str | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    def _enrich_plots(plots: list[PlotRow]) -> list[dict[str, object]]:
+        names = get_all_onboarding_full_names(engine)
+        enriched: list[dict[str, object]] = []
+        for row in plots:
+            owner_full_name = (
+                names.get(f"plot-{row['x']}-{row['y']}") if row["owner_user_id"] is not None else None
+            )
+            enriched.append({**row, "owner_full_name": owner_full_name})
+        return enriched
+
     @app.get("/cemetery")
-    def get_cemetery() -> dict[str, list[PlotRow]]:
+    def get_cemetery() -> dict[str, list[dict[str, object]]]:
         try:
-            return {"plots": read_grid(engine)}
+            return {"plots": _enrich_plots(read_grid(engine))}
         except SQLAlchemyError as error:
             raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
 
     @app.get("/cemetery/my-plots")
     def get_my_plots(
         current_user: Annotated[UserRecord | None, Depends(get_optional_current_user)],
-    ) -> dict[str, list[PlotRow]]:
+    ) -> dict[str, list[dict[str, object]]]:
         if current_user is None:
             raise HTTPException(status_code=401, detail="Not authenticated")
         try:
-            return {"plots": read_user_plots(engine, current_user.id)}
+            return {"plots": _enrich_plots(read_user_plots(engine, current_user.id))}
         except SQLAlchemyError as error:
             raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
 
@@ -113,8 +124,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
                     request.price,
                     owner_user_id=current_user.id,
                 )
-                return {"plots": plots, "balance": new_balance}
-            return {"plots": update_grid(engine, request.x, request.y, request.price)}
+                return {"plots": _enrich_plots(plots), "balance": new_balance}
+            return {"plots": _enrich_plots(update_grid(engine, request.x, request.y, request.price))}
         except SQLAlchemyError as error:
             raise HTTPException(status_code=503, detail="Cemetery storage is unavailable") from error
         except (ValueError, OverflowError) as error:

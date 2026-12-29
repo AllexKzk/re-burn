@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import Engine, text
 from sqlalchemy.engine import Connection
 
-from app.personas.application import EmbeddingPort, PersonaProfile
+from app.personas.application import EmbeddingPort, PersonaProfile, RetrieverPort
 from app.personas.domain import (
     HybridSearchQuery,
     IndexedFactDocument,
@@ -595,7 +595,7 @@ class PostgresPersonaMemoryAdapter:
 
     def __init__(
         self,
-        retriever: PostgresHybridRetrieverAdapter,
+        retriever: RetrieverPort,
         embedder: EmbeddingPort,
         *,
         allowed_visibilities: tuple[VisibilityCircle, ...] = ("public",),
