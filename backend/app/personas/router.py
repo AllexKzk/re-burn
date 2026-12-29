@@ -1,17 +1,31 @@
 import hashlib
 import json
 from collections.abc import AsyncIterator, Sequence
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+)
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.adapters.guardrails import (
+    PromptInjectionDetectedError,
+    before_log,
+    validate_user_input,
+)
 from app.adapters.llm.client import (
     LLMClientError,
+    LLMTransientError,
     OpenAICompatibleEmbeddingAdapter,
     OpenAICompatibleLLMClient,
 )
@@ -19,6 +33,16 @@ from app.adapters.llm.personas import (
     OpenAICompatiblePersonaChatAdapter,
     OpenAICompatiblePersonaExtractorAdapter,
 )
+from app.adapters.observability import (
+    CompositeSpanSink,
+    InstrumentedRetrieverAdapter,
+    JsonlSpanSink,
+    LangfuseSpanSink,
+    NullSpanSink,
+    SpanSink,
+    Tracer,
+)
+from app.adapters.resilience import build_degraded_rag_reply
 from app.cemetery.storage import create_database
 from app.core.config import load_settings
 from app.personas.application import (
@@ -40,11 +64,18 @@ from app.personas.domain import (
     VisibilityCircle,
     parse_telegram_export,
     redact_archive_messages,
+    select_style_sample,
 )
 from app.personas.infrastructure import (
     FakePersonaChatAdapter,
     FakePersonaMemoryAdapter,
     FakePersonaReactionsAdapter,
+)
+from app.personas.onboarding_storage import (
+    RoleUsernames,
+    generate_death_approver_links,
+    get_persona_onboarding,
+    upsert_persona_onboarding,
 )
 from app.personas.postgres_rag import (
     DEFAULT_EMBEDDING_DIM,
@@ -105,6 +136,40 @@ def get_persona_retriever(request: Request) -> PostgresHybridRetrieverAdapter:
     return PostgresHybridRetrieverAdapter(engine, embedding_dim=DEFAULT_EMBEDDING_DIM)
 
 
+@lru_cache(maxsize=4)
+def _get_cached_langfuse_sink(public_key: str, secret_key: str, host: str) -> LangfuseSpanSink:
+    return LangfuseSpanSink(public_key=public_key, secret_key=secret_key, host=host)
+
+
+def get_tracer() -> Tracer:
+    """Resolve fail-safe Tracer configured from application settings."""
+    settings = load_settings()
+    sinks: list[SpanSink] = []
+    if settings.trace_file_path:
+        sinks.append(JsonlSpanSink(settings.trace_file_path))
+    if settings.langfuse_public_key is not None and settings.langfuse_secret_key is not None:
+        sinks.append(
+            _get_cached_langfuse_sink(
+                settings.langfuse_public_key.get_secret_value(),
+                settings.langfuse_secret_key.get_secret_value(),
+                settings.langfuse_host,
+            )
+        )
+    sink: SpanSink = (
+        sinks[0]
+        if len(sinks) == 1
+        else CompositeSpanSink(sinks)
+        if len(sinks) > 1
+        else NullSpanSink()
+    )
+    return Tracer(
+        sink=sink,
+        app_version=settings.app_version,
+        trace_content_enabled=settings.trace_content_enabled,
+        content_sanitizer=before_log,
+    )
+
+
 def get_persona_embedder() -> EmbeddingPort | None:
     """Resolve OpenAICompatibleEmbeddingAdapter when LLM_API_KEY is configured."""
     settings = load_settings()
@@ -159,6 +224,122 @@ def _chunk_text(text: str, chunk_size: int = 24) -> list[str]:
 def _sanitize_error_detail(exc: Exception) -> str:
     """Return a generic client-safe error detail without exposing exception internals."""
     return "Chat streaming failed"
+
+
+class PersonaOnboardingRequest(BaseModel):
+    """Request body for saving scripted Tomb Sales Manager onboarding details."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=1, max_length=200)
+    birth_date_city: str | None = Field(default=None, max_length=200)
+    will_text: str | None = Field(default=None, max_length=10_000)
+    role_usernames: RoleUsernames | None = None
+    completed: bool = False
+
+    @field_validator("full_name")
+    @classmethod
+    def _validate_full_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("full_name must not be blank")
+        return cleaned
+
+    @field_validator("birth_date_city")
+    @classmethod
+    def _clean_birth_date_city(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("will_text")
+    @classmethod
+    def _clean_will_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class DeathApproversRequest(BaseModel):
+    """Request body for generating personal death-confirmation links (max 3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    labels: list[str] = Field(min_length=1, max_length=3)
+
+
+@router.get("/{persona_id}/onboarding")
+def read_persona_onboarding(
+    persona_id: str,
+    request: Request,
+) -> dict[str, Any]:
+    """Return saved Tomb Sales Manager onboarding state for a persona."""
+    validated_id = _validate_persona_id(persona_id)
+    engine: Engine = request.app.state.db_engine
+    try:
+        record = get_persona_onboarding(engine, validated_id)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Onboarding storage is unavailable") from exc
+    return {
+        "persona_id": validated_id,
+        "onboarding": record.model_dump() if record is not None else None,
+    }
+
+
+@router.post("/{persona_id}/onboarding")
+def save_persona_onboarding(
+    persona_id: str,
+    payload: PersonaOnboardingRequest,
+    request: Request,
+    current_user: Annotated[UserRecord | None, Depends(get_optional_current_user)],
+) -> dict[str, Any]:
+    """Save or update scripted Tomb Sales Manager onboarding details for a persona."""
+    validated_id = _validate_persona_id(persona_id)
+    engine: Engine = request.app.state.db_engine
+    try:
+        record = upsert_persona_onboarding(
+            engine,
+            validated_id,
+            owner_user_id=current_user.id if current_user is not None else None,
+            full_name=payload.full_name,
+            birth_date_city=payload.birth_date_city,
+            will_text=payload.will_text,
+            role_usernames=payload.role_usernames,
+            completed=payload.completed,
+        )
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Onboarding storage is unavailable") from exc
+    return {
+        "persona_id": validated_id,
+        "onboarding": record.model_dump(),
+    }
+
+
+@router.post("/{persona_id}/onboarding/approvers")
+def create_death_approver_links(
+    persona_id: str,
+    payload: DeathApproversRequest,
+    request: Request,
+) -> dict[str, Any]:
+    """Generate up to 3 personal death-confirmation links for trusted approvers."""
+    validated_id = _validate_persona_id(persona_id)
+    engine: Engine = request.app.state.db_engine
+    base_url = str(request.base_url).rstrip("/")
+    try:
+        links = generate_death_approver_links(
+            engine,
+            validated_id,
+            payload.labels,
+            base_url=base_url,
+        )
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Onboarding storage is unavailable") from exc
+    return {
+        "persona_id": validated_id,
+        "links": [link.model_dump() for link in links],
+    }
 
 
 @router.get("/{persona_id}")
@@ -229,6 +410,8 @@ async def ingest_persona_archive(
     file: Annotated[UploadFile, File()],
     visibility: Annotated[VisibilityCircle, Form()] = "public",
     append: Annotated[bool, Form()] = False,
+    partner_name: Annotated[str | None, Form()] = None,
+    partner_status: Annotated[str | None, Form()] = None,
 ) -> dict[str, Any]:
     """Ingest a Telegram Desktop result.json export, extract profile, and index into Postgres."""
     validated_id = _validate_persona_id(persona_id)
@@ -268,8 +451,9 @@ async def ingest_persona_archive(
 
     try:
         redacted = redact_archive_messages(archive)
-        profile = await extractor.extract_profile(redacted[:20]) if redacted else _DEFAULT_PROFILE
         author_name = _detect_author_speaker(payload, current_user)
+        style_sample = select_style_sample(redacted, author_speaker=author_name)
+        profile = await extractor.extract_profile(style_sample) if style_sample else _DEFAULT_PROFILE
         if author_name:
             author_boundary = (
                 f"You are {author_name}; other speakers in the archive are people from your past, not the current user."
@@ -279,6 +463,16 @@ async def ingest_persona_archive(
                 *[b for b in profile.boundaries if not b.startswith("You are ")][:9],
             ]
             profile = profile.model_copy(update={"boundaries": boundaries})
+        cleaned_partner = partner_name.strip() if partner_name else ""
+        cleaned_status = partner_status.strip() if partner_status else ""
+        if cleaned_partner:
+            partner_note = (
+                f"Собеседник из архива ({visibility}): {cleaned_partner} — {cleaned_status}"
+                if cleaned_status
+                else f"Собеседник из архива ({visibility}): {cleaned_partner}"
+            )[:200]
+            updated_boundaries = list(dict.fromkeys([*profile.boundaries, partner_note]))[:MAX_PROFILE_BOUNDARIES]
+            profile = profile.model_copy(update={"boundaries": updated_boundaries})
         if append:
             existing_profile, _, _ = await retriever.get_persona_status(validated_id)
             if existing_profile is not None:
@@ -436,18 +630,45 @@ async def save_chat_judge_label(
     return {"saved": True, "sample": sample, "total_samples": len(updated)}
 
 
+def _merge_onboarding_into_profile(
+    profile: PersonaProfile,
+    engine: Engine,
+    persona_id: str,
+) -> PersonaProfile:
+    """Include Tomb Sales Manager onboarding details in persona boundaries for chat prompts."""
+    try:
+        onboarding = get_persona_onboarding(engine, persona_id)
+    except SQLAlchemyError:
+        return profile
+    if onboarding is None:
+        return profile
+
+    onboarding_notes: list[str] = [f"Полное имя (ФИО): {onboarding.full_name}"[:200]]
+    if onboarding.birth_date_city:
+        onboarding_notes.append(f"Дата и город рождения: {onboarding.birth_date_city}"[:200])
+
+    merged_boundaries = list(dict.fromkeys([*onboarding_notes, *profile.boundaries]))[:MAX_PROFILE_BOUNDARIES]
+    return profile.model_copy(update={"boundaries": merged_boundaries})
+
+
 @router.post("/{persona_id}/chat/stream")
 async def stream_persona_chat(
     persona_id: str,
     body: PersonaChatStreamRequest,
+    request: Request,
     chat_port: Annotated[PersonaChatPort, Depends(get_persona_chat_port)],
     retriever: Annotated[PostgresHybridRetrieverAdapter, Depends(get_persona_retriever)],
     embedder: Annotated[EmbeddingPort | None, Depends(get_persona_embedder)],
     current_user: Annotated[UserRecord | None, Depends(get_optional_current_user)],
+    tracer: Annotated[Tracer, Depends(get_tracer)],
 ) -> StreamingResponse:
     """Stream persona chat status, tool_call, delta, and completion events as SSE."""
     try:
         query = PersonaChatQuery(persona_id=persona_id, user_message=body.user_message)
+        sanitized_message = validate_user_input(query.user_message)
+        query = query.model_copy(update={"user_message": sanitized_message})
+    except PromptInjectionDetectedError as exc:
+        raise HTTPException(status_code=400, detail="Unsafe prompt input rejected") from exc
     except ValidationError as exc:
         raise HTTPException(
             status_code=422,
@@ -476,75 +697,145 @@ async def stream_persona_chat(
             pass
 
     async def event_generator() -> AsyncIterator[str]:
-        yield _format_sse({"type": "status", "status": "Typing"})
-        await _persist_turn("user", query.user_message)
-        profile = _DEFAULT_PROFILE
-        facts: list[RetrievedFact] = []
-        try:
-            if isinstance(chat_port, OpenAICompatiblePersonaChatAdapter):
-                try:
-                    stored_profile, chunk_count, _ = await retriever.get_persona_status(query.persona_id)
-                    if stored_profile is not None:
-                        profile = stored_profile
-                    if chunk_count > 0 and embedder is not None:
-                        memory_adapter = PostgresPersonaMemoryAdapter(
-                            retriever,
-                            embedder,
-                            allowed_visibilities=tuple(body.allowed_visibilities),
-                        )
-                        last_user = next(
-                            (t.content for t in reversed(body.history) if t.role == "user"),
-                            "",
-                        )
-                        retrieval_query = f"{last_user} {query.user_message}".strip() if last_user else query.user_message
-                        facts = await memory_adapter.search_persona_memory(
-                            query.persona_id,
-                            retrieval_query,
-                            limit=5,
-                        )
-                except (SQLAlchemyError, RuntimeError):
-                    pass
+        with tracer.start_root_span(
+            "rag.answer",
+            session_id=query.persona_id,
+            tenant_id=str(current_user.id) if current_user is not None else None,
+        ):
+            yield _format_sse({"type": "status", "status": "Typing"})
+            await _persist_turn("user", query.user_message)
+            profile = _merge_onboarding_into_profile(
+                _DEFAULT_PROFILE,
+                request.app.state.db_engine,
+                query.persona_id,
+            )
+            facts: list[RetrievedFact] = []
+            try:
+                if isinstance(chat_port, OpenAICompatiblePersonaChatAdapter):
+                    try:
+                        stored_profile, chunk_count, _ = await retriever.get_persona_status(query.persona_id)
+                        if stored_profile is not None:
+                            profile = _merge_onboarding_into_profile(
+                                stored_profile,
+                                request.app.state.db_engine,
+                                query.persona_id,
+                            )
+                        if chunk_count > 0 and embedder is not None:
+                            instrumented_retriever = InstrumentedRetrieverAdapter(retriever, tracer)
+                            memory_adapter = PostgresPersonaMemoryAdapter(
+                                instrumented_retriever,
+                                embedder,
+                                allowed_visibilities=tuple(body.allowed_visibilities),
+                            )
+                            last_user = next(
+                                (t.content for t in reversed(body.history) if t.role == "user"),
+                                "",
+                            )
+                            retrieval_query = (
+                                f"{last_user} {query.user_message}".strip()
+                                if last_user
+                                else query.user_message
+                            )
+                            facts = await memory_adapter.search_persona_memory(
+                                query.persona_id,
+                                retrieval_query,
+                                limit=5,
+                            )
+                    except (SQLAlchemyError, RuntimeError):
+                        pass
 
-                async for event in chat_port.stream_reply(
-                    profile,
-                    facts,
-                    query.user_message,
-                    persona_id=query.persona_id,
-                    history=[t.model_dump() for t in body.history],
+                    with tracer.start_child_span(
+                        "llm.generation",
+                        attributes={
+                            "model": load_settings().llm_model,
+                            "input_tokens": 0,
+                            "output_tokens": 0,
+                            "cached_tokens": 0,
+                            "cost_usd": 0.0,
+                            "finish_reason": "stop",
+                            "fallback_used": False,
+                        },
+                    ) as llm_span:
+                        async for event in chat_port.stream_reply(
+                            profile,
+                            facts,
+                            query.user_message,
+                            persona_id=query.persona_id,
+                            history=[t.model_dump() for t in body.history],
+                        ):
+                            if event.get("type") == "tool_call" and event.get("tool"):
+                                with tracer.start_child_span(
+                                    "tool.call",
+                                    attributes={"tool_name": str(event["tool"])},
+                                ):
+                                    pass
+                            if event.get("type") == "done" and isinstance(event.get("reply"), dict):
+                                rep = event["reply"]
+                                await _persist_turn(
+                                    "assistant",
+                                    str(rep.get("text") or ""),
+                                    cited_fact_ids=list(rep.get("cited_fact_ids") or []),
+                                    tool_calls_made=list(rep.get("tool_calls_made") or []),
+                                    insufficient_evidence=bool(rep.get("insufficient_evidence")),
+                                )
+                            yield _format_sse(event)
+                        llm_span.set_attribute("finish_reason", "stop")
+                    return
+
+                with tracer.start_child_span(
+                    "llm.generation",
+                    attributes={
+                        "model": "fake",
+                        "input_tokens": 0,
+                        "output_tokens": 0,
+                        "cached_tokens": 0,
+                        "cost_usd": 0.0,
+                        "finish_reason": "stop",
+                        "fallback_used": False,
+                    },
                 ):
-                    if event.get("type") == "done" and isinstance(event.get("reply"), dict):
-                        rep = event["reply"]
-                        await _persist_turn(
-                            "assistant",
-                            str(rep.get("text") or ""),
-                            cited_fact_ids=list(rep.get("cited_fact_ids") or []),
-                            tool_calls_made=list(rep.get("tool_calls_made") or []),
-                            insufficient_evidence=bool(rep.get("insufficient_evidence")),
-                        )
-                    yield _format_sse(event)
+                    reply = await chat_port.generate_reply(profile, facts, query.user_message)
+            except (LLMTransientError, TimeoutError):
+                degraded = build_degraded_rag_reply(facts)
+                for chunk in _chunk_text(degraded.text):
+                    yield _format_sse({"type": "delta", "delta": chunk})
+                yield _format_sse(
+                    {
+                        "type": "done",
+                        "status": "degraded",
+                        "reply": degraded.model_dump(),
+                    }
+                )
                 return
-
-            reply = await chat_port.generate_reply(profile, facts, query.user_message)
-        except (LLMClientError, PersonaStructuredOutputError, ValidationError, ValueError, RuntimeError, OSError) as exc:
-            yield _format_sse({"type": "error", "detail": _sanitize_error_detail(exc)})
-            return
-        for tool_name in reply.tool_calls_made:
-            yield _format_sse({"type": "tool_call", "tool": tool_name})
-        for chunk in _chunk_text(reply.text):
-            yield _format_sse({"type": "delta", "delta": chunk})
-        await _persist_turn(
-            "assistant",
-            reply.text,
-            cited_fact_ids=reply.cited_fact_ids,
-            tool_calls_made=reply.tool_calls_made,
-            insufficient_evidence=reply.insufficient_evidence,
-        )
-        yield _format_sse(
-            {
-                "type": "done",
-                "reply": reply.model_dump(),
-            }
-        )
+            except (
+                LLMClientError,
+                PersonaStructuredOutputError,
+                ValidationError,
+                ValueError,
+                RuntimeError,
+                OSError,
+            ) as exc:
+                yield _format_sse({"type": "error", "detail": _sanitize_error_detail(exc)})
+                return
+            for tool_name in reply.tool_calls_made:
+                with tracer.start_child_span("tool.call", attributes={"tool_name": tool_name}):
+                    pass
+                yield _format_sse({"type": "tool_call", "tool": tool_name})
+            for chunk in _chunk_text(reply.text):
+                yield _format_sse({"type": "delta", "delta": chunk})
+            await _persist_turn(
+                "assistant",
+                reply.text,
+                cited_fact_ids=reply.cited_fact_ids,
+                tool_calls_made=reply.tool_calls_made,
+                insufficient_evidence=reply.insufficient_evidence,
+            )
+            yield _format_sse(
+                {
+                    "type": "done",
+                    "reply": reply.model_dump(),
+                }
+            )
 
     return StreamingResponse(
         event_generator(),
