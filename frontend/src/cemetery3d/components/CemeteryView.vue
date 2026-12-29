@@ -18,11 +18,13 @@ const props = defineProps<{
   saving: boolean
   error: string
   enteredViaClouds?: boolean
+  personaRefreshKey?: number
 }>()
 
 const emit = defineEmits<{
   'select-plot': [plot: CemeteryPlot]
   'save-price': [rawPrice: string]
+  'open-manager': []
   retry: []
   'back-to-planet': []
 }>()
@@ -35,6 +37,13 @@ const priceFormat = new Intl.NumberFormat('en-US', {
 
 function formatPrice(value: number): string {
   return priceFormat.format(value)
+}
+
+function formatPlotTag(plot: CemeteryPlot): string {
+  if (plot.owner_user_id != null && plot.owner_full_name) {
+    return plot.owner_full_name
+  }
+  return `$${formatPrice(plot.price)}`
 }
 
 const canvasHost = ref<HTMLElement | null>(null)
@@ -200,8 +209,8 @@ onUnmounted(() => {
           left: `${anchorByKey[`${plot.x}:${plot.y}`]?.px ?? 120 + plot.x * 90}px`,
           top: `${anchorByKey[`${plot.x}:${plot.y}`]?.py ?? 140 + plot.y * 70}px`,
         }"
-        :aria-label="`Plot ${plot.x + 1}, ${plot.y + 1}: $${formatPrice(plot.price)}`"
-        :title="`$${formatPrice(plot.price)}`"
+        :aria-label="`Plot ${plot.x + 1}, ${plot.y + 1}: ${formatPlotTag(plot)}`"
+        :title="formatPlotTag(plot)"
         :aria-pressed="selected?.x === plot.x && selected?.y === plot.y"
         :disabled="saving"
         data-plot
@@ -209,7 +218,7 @@ onUnmounted(() => {
         @mouseleave="handleTagHover(null)"
         @click="handleSelectPlot(plot)"
       >
-        ${{ formatPrice(plot.price) }}
+        {{ formatPlotTag(plot) }}
       </button>
     </div>
 
@@ -378,7 +387,17 @@ onUnmounted(() => {
             >
               <span>Ownership</span><strong>Owned by you</strong>
             </div>
+            <button
+              type="button"
+              class="hud-action-btn"
+              data-open-manager
+              style="width: 100%; margin-bottom: 10px;"
+              @click="emit('open-manager')"
+            >
+              Менеджер по продаже гробниц
+            </button>
             <PersonaChatDrawer
+              :key="`${selected.x}-${selected.y}-${personaRefreshKey ?? 0}`"
               :persona-id="`plot-${selected.x}-${selected.y}`"
               :plot-label="`${selected.x + 1} / ${selected.y + 1}`"
             />
@@ -431,7 +450,7 @@ onUnmounted(() => {
   position: absolute;
   transform: translate(-50%, -100%);
   pointer-events: auto;
-  max-width: 112px;
+  max-width: 168px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

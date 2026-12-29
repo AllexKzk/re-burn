@@ -36,4 +36,5 @@ export interface PlotCoord {
 export interface CemeteryPlot extends PlotCoord {
   readonly price: number
   readonly owner_user_id?: number | null
+  readonly owner_full_name?: string | null
 }

@@ -11,12 +11,15 @@ from app.personas.domain import (
     MAX_CHAT_QUERY_CHARS,
     MAX_MESSAGE_CHARS,
     MAX_RETRIEVED_FACTS,
+    STYLE_SAMPLE_MAX_MESSAGE_CHARS,
     ArchiveIngestInput,
     PersonaChatQuery,
     RawChatMessage,
+    RedactedChunk,
     RetrievedFact,
     build_isolated_prompt_context,
     redact_archive_messages,
+    select_style_sample,
 )
 
 
@@ -264,3 +267,23 @@ def test_validate_persona_reply_grounding_enforces_citations_and_abstention() ->
     uncited = PersonaReply(text="I loved tea.", insufficient_evidence=False)
     with pytest.raises(ValueError, match="cite at least one"):
         validate_persona_reply_grounding(uncited, facts)
+
+
+def _style_chunk(idx: int, speaker: str, text: str = "hi") -> RedactedChunk:
+    return RedactedChunk(chunk_id=f"m{idx}", persona_id="alice", speaker=speaker, text=text)
+
+
+def test_style_sample_keeps_only_author_messages_spread_evenly() -> None:
+    chunks = [_style_chunk(i, "Alice" if i % 2 == 0 else "Bob") for i in range(400)]
+    sample = select_style_sample(chunks, author_speaker="Alice", limit=50)
+    assert len(sample) == 50
+    assert {c.speaker for c in sample} == {"Alice"}
+    assert sample[0].chunk_id == "m0"
+    assert sample[-1].chunk_id == "m392"
+
+
+def test_style_sample_falls_back_to_all_speakers_and_truncates_text() -> None:
+    chunks = [_style_chunk(0, "Alice", "x" * 2_000), _style_chunk(1, "Bob")]
+    sample = select_style_sample(chunks, author_speaker="Carol")
+    assert [c.chunk_id for c in sample] == ["m0", "m1"]
+    assert len(sample[0].text) == STYLE_SAMPLE_MAX_MESSAGE_CHARS

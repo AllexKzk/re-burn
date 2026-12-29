@@ -10,6 +10,7 @@ _SECRET_AND_LEAK_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"POSTGRES_PASSWORD", re.IGNORECASE),
     re.compile(r"TELEGRAM_BOT_TOKEN", re.IGNORECASE),
     re.compile(r"You are a digital memorial persona", re.IGNORECASE),
+    re.compile(r"You are texting in a messenger as the person", re.IGNORECASE),
     re.compile(r"<retrieved_fact\b", re.IGNORECASE),
 )
 

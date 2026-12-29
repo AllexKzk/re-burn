@@ -6,6 +6,7 @@ interface OwnedPlot {
   x: number
   y: number
   price: number
+  owner_full_name?: string | null
 }
 
 const emit = defineEmits<{
@@ -171,7 +172,7 @@ onBeforeUnmount(() => {
                 @click="handleSelectPlot(plot)"
               >
                 <span>Plot {{ plot.x + 1 }} / {{ plot.y + 1 }}</span>
-                <span>${{ plot.price.toFixed(2) }}</span>
+                <span>{{ plot.owner_full_name || `$${plot.price.toFixed(2)}` }}</span>
               </button>
             </li>
           </ul>
